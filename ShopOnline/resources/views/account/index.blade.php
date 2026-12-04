@@ -316,13 +316,26 @@
                     <div class="row g-3">
                         @foreach($purchasedProducts as $product)
                             <div class="col-6 col-md-3">
-                                <a href="{{ route('products.show', $product->DuongDan) }}" class="text-decoration-none text-dark">
-                                    <div class="border rounded p-2 h-100">
-                                        <img src="{{ $product->HinhAnh ? asset($product->HinhAnh) : asset('images/no-image.png') }}" class="w-100 rounded mb-2" style="height:120px;object-fit:contain;background-color:#fff;" alt="{{ $product->TenSanPham }}">
+                            @php($productCanBeViewed = $product->NgayXoa === null && in_array($product->TrangThai, ['active', 'out_of_stock'], true) && $product->TrangThaiDanhMuc === 'active' && $product->NgayXoaDanhMuc === null)
+                            <div class="border rounded p-2 h-100">
+                                @if ($productCanBeViewed)
+                                    <a href="{{ route('products.show', $product->DuongDan) }}" class="text-decoration-none text-dark">
+                                @endif
+                                    @if ($productCanBeViewed && $product->HinhAnh)
+                                        <img src="{{ asset($product->HinhAnh) }}" class="w-100 rounded mb-2" style="height:120px;object-fit:contain;background-color:#fff;" alt="{{ $product->TenSanPham }}">
+                                    @else
+                                        <div class="d-flex align-items-center justify-content-center bg-light rounded mb-2 text-muted" style="height:120px;">
+                                            <i class="bi bi-box-seam fs-2" aria-hidden="true"></i>
+                                        </div>
+                                    @endif
                                         <div class="fw-semibold small">{{ $product->TenSanPham }}</div>
-                                        <div class="text-muted small">Đã mua {{ (int)$product->SoLuongDaMua }}</div>
-                                    </div>
-                                </a>
+                                @if ($productCanBeViewed)
+                                    </a>
+                                @else
+                                    <div class="text-muted small">Sản phẩm đã ngừng kinh doanh</div>
+                                @endif
+                                <div class="text-muted small">Đã mua {{ (int)$product->SoLuongDaMua }}</div>
+                            </div>
                             </div>
                         @endforeach
                     </div>

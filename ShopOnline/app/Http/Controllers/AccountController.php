@@ -55,17 +55,31 @@ class AccountController extends Controller
         $purchasedProducts = DB::table('order_items')
             ->join('orders', 'orders.MaDonHang', '=', 'order_items.MaDonHang')
             ->join('products', 'products.MaSanPham', '=', 'order_items.MaSanPham')
+            ->leftJoin('categories', 'categories.MaDanhMuc', '=', 'products.MaDanhMuc')
             ->select([
                 'products.MaSanPham',
                 'products.TenSanPham',
                 'products.DuongDan',
                 'products.Gia',
+                'products.TrangThai',
+                'products.NgayXoa',
+                'categories.TrangThai as TrangThaiDanhMuc',
+                'categories.NgayXoa as NgayXoaDanhMuc',
                 DB::raw('SUM(order_items.SoLuong) as SoLuongDaMua'),
                 DB::raw('(SELECT DuongDanHinhAnh FROM product_images WHERE product_images.MaSanPham = products.MaSanPham ORDER BY ThuTuSapXep ASC, MaHinhAnh ASC LIMIT 1) as HinhAnh'),
             ])
             ->where('orders.MaNguoiDung', $userId)
             ->where('orders.TrangThai', 'completed')
-            ->groupBy('products.MaSanPham', 'products.TenSanPham', 'products.DuongDan', 'products.Gia')
+            ->groupBy(
+                'products.MaSanPham',
+                'products.TenSanPham',
+                'products.DuongDan',
+                'products.Gia',
+                'products.TrangThai',
+                'products.NgayXoa',
+                'categories.TrangThai',
+                'categories.NgayXoa'
+            )
             ->limit(12)
             ->get();
 
