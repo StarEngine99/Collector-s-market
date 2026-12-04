@@ -45,9 +45,13 @@ class AccountAndOrderHistoryTest extends TestCase
             ],
             'coupon' => null,
             'bankTransferConfig' => [],
+            'bankTransferConfigured' => false,
+            'transferNote' => 'CM CM-TEST-ORDER',
+            'qrImageUrl' => null,
         ]);
 
         $response->assertSee('Thông tin chuyển khoản ngân hàng');
+        $response->assertSee('Tài khoản nhận tiền chưa được cửa hàng cấu hình');
         $response->assertSee('Chưa thanh toán');
         $response->assertSee('class="badge bg-warning text-dark"', false);
     }

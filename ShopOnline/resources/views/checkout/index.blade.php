@@ -186,7 +186,18 @@
                 <div class="card border-0 shadow-sm">
                     <div class="card-body p-4">
                         <h2 class="h5 fw-bold mb-3">2. Phương thức thanh toán</h2>
-                        @php $selectedPayment = old('PhuongThuc', 'cod'); @endphp
+                        @php
+                            $selectedPayment = old('PhuongThuc', 'cod');
+                            if (!$bankTransferConfigured && $selectedPayment === 'bank_transfer') {
+                                $selectedPayment = 'cod';
+                            }
+                        @endphp
+
+                        @unless ($bankTransferConfigured)
+                            <div class="alert alert-warning small">
+                                Cửa hàng chưa cấu hình tài khoản nhận chuyển khoản. Vui lòng chọn COD.
+                            </div>
+                        @endunless
 
                         <div class="d-flex flex-column gap-3">
                             <div class="form-check border rounded p-3">
@@ -211,7 +222,8 @@
                                        name="PhuongThuc"
                                        id="paymentBank"
                                        value="bank_transfer"
-                                       {{ $selectedPayment === 'bank_transfer' ? 'checked' : '' }}>
+                                       {{ $selectedPayment === 'bank_transfer' ? 'checked' : '' }}
+                                       {{ !$bankTransferConfigured ? 'disabled' : '' }}>
                                 <label class="form-check-label d-block" for="paymentBank">
                                     <span class="fw-bold"><i class="bi bi-bank text-primary me-1"></i>Chuyển khoản ngân hàng</span>
                                     <div class="small text-muted mt-1">
@@ -219,21 +231,23 @@
                                     </div>
                                 </label>
 
-                                <div id="bankTransferInfoBox"
-                                     class="mt-3 p-3 bg-light border rounded small {{ $selectedPayment === 'bank_transfer' ? '' : 'd-none' }}">
-                                    <div class="fw-semibold text-primary mb-2">
-                                        <i class="bi bi-info-circle me-1"></i>Thông tin tài khoản nhận chuyển khoản:
+                                @if ($bankTransferConfigured)
+                                    <div id="bankTransferInfoBox"
+                                         class="mt-3 p-3 bg-light border rounded small {{ $selectedPayment === 'bank_transfer' ? '' : 'd-none' }}">
+                                        <div class="fw-semibold text-primary mb-2">
+                                            <i class="bi bi-info-circle me-1"></i>Thông tin tài khoản nhận chuyển khoản:
+                                        </div>
+                                        <div><strong>Ngân hàng:</strong> {{ $bankTransferConfig['bank_name'] }}</div>
+                                        <div><strong>Số tài khoản:</strong> <span class="font-monospace fw-bold">{{ $bankTransferConfig['account_number'] }}</span></div>
+                                        <div><strong>Chủ tài khoản:</strong> {{ $bankTransferConfig['account_holder'] }}</div>
+                                        @if (!empty($bankTransferConfig['branch']))
+                                            <div><strong>Chi nhánh:</strong> {{ $bankTransferConfig['branch'] }}</div>
+                                        @endif
+                                        <div class="text-muted mt-2">
+                                            * Nội dung chuyển khoản (Mã đơn hàng) sẽ được hiển thị ngay sau khi bạn bấm <strong>Đặt hàng</strong>.
+                                        </div>
                                     </div>
-                                    <div><strong>Ngân hàng:</strong> {{ $bankTransferConfig['bank_name'] ?? 'Đang cập nhật' }}</div>
-                                    <div><strong>Số tài khoản:</strong> <span class="font-monospace fw-bold">{{ $bankTransferConfig['account_number'] ?? 'Đang cập nhật' }}</span></div>
-                                    <div><strong>Chủ tài khoản:</strong> {{ $bankTransferConfig['account_holder'] ?? 'Đang cập nhật' }}</div>
-                                    @if (!empty($bankTransferConfig['branch']))
-                                        <div><strong>Chi nhánh:</strong> {{ $bankTransferConfig['branch'] }}</div>
-                                    @endif
-                                    <div class="text-muted mt-2">
-                                        * Nội dung chuyển khoản (Mã đơn hàng) sẽ được hiển thị ngay sau khi bạn bấm <strong>Đặt hàng</strong>.
-                                    </div>
-                                </div>
+                                @endif
                             </div>
                         </div>
 
@@ -283,7 +297,11 @@
 
                         <div class="d-flex justify-content-between mb-3 small">
                             <span class="text-muted">Phí vận chuyển:</span>
-                            <span class="fw-semibold">Miễn phí</span>
+                            @if ((float) $summary['shipping_fee_after_discount'] <= 0)
+                                <span class="fw-semibold text-success">Miễn phí</span>
+                            @else
+                                <span class="fw-semibold">{{ number_format((float) $summary['shipping_fee_after_discount'], 0, ',', '.') }} đ</span>
+                            @endif
                         </div>
 
                         <hr>

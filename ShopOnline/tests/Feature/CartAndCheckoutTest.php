@@ -117,6 +117,15 @@ class CartAndCheckoutTest extends TestCase
             'MaUuDai' => $couponCode,
         ])->assertRedirect(route('cart.index'));
 
+        config(['storefront.bank_transfer' => [
+            'bank_name' => 'Ngân hàng Demo',
+            'bank_id' => '970412',
+            'account_number' => '0123456789',
+            'account_holder' => 'NGUYEN VAN DEMO',
+            'branch' => 'Chi nhánh demo',
+            'transfer_note_prefix' => 'CM {ORDER_NUMBER}',
+        ]]);
+
         // 6. Đặt hàng bằng phương thức Chuyển khoản (bank_transfer)
         $checkoutRes = $this->actingAs($user)->post(route('checkout.store'), [
             'TenNguoiNhan' => 'Khách Mua Hàng A5',
@@ -160,6 +169,13 @@ class CartAndCheckoutTest extends TestCase
         $this->assertNotNull($payment);
         $this->assertSame('bank_transfer', $payment->PhuongThuc);
         $this->assertSame('pending', $payment->TrangThai);
+
+        $successPage = $this->actingAs($user)
+            ->get(route('checkout.success', ['orderNumber' => $order->SoDonHang]));
+        $successPage->assertOk()
+            ->assertSee('Quét mã QR để thanh toán')
+            ->assertSee('amount=1730000&amp;addInfo=CM%20' . $order->SoDonHang, false)
+            ->assertSee('Mã QR thanh toán đơn hàng ' . $order->SoDonHang);
 
         // Kiểm tra mã giảm giá đã tăng lượt dùng và ghi coupon_redemptions
         $couponAfter = DB::table('coupons')->where('MaPhieuGiamGia', $couponId)->first();

@@ -1,5 +1,7 @@
 <?php
 
+use App\Support\BankTransfer;
+
 return [
     /*
     |--------------------------------------------------------------------------
@@ -18,11 +20,12 @@ return [
     | Đọc hoàn toàn từ biến môi trường trong .env để không lưu thông tin thật
     | trong mã nguồn công khai.
     */
-    'bank_transfer' => [
-        'bank_name' => env('BANK_TRANSFER_BANK_NAME', 'Ngân hàng Demo'),
-        'account_number' => env('BANK_TRANSFER_ACCOUNT_NUMBER', '0000000000'),
-        'account_holder' => env('BANK_TRANSFER_ACCOUNT_HOLDER', 'CHU TAI KHOAN DEMO'),
-        'branch' => env('BANK_TRANSFER_BRANCH', 'Chi nhánh Đồng Tháp'),
-    ],
+    'bank_transfer' => BankTransfer::normalize([
+        'bank_name' => env('BANK_TRANSFER_BANK_NAME', BankTransfer::DEFAULT_BANK_NAME),
+        'bank_id' => env('BANK_TRANSFER_BANK_ID', BankTransfer::DEFAULT_BANK_ID),
+        'account_number' => env('BANK_TRANSFER_ACCOUNT_NUMBER', BankTransfer::DEFAULT_ACCOUNT_NUMBER),
+        'account_holder' => env('BANK_TRANSFER_ACCOUNT_HOLDER', BankTransfer::DEFAULT_ACCOUNT_HOLDER),
+        'branch' => env('BANK_TRANSFER_BRANCH', ''),
+        'transfer_note_prefix' => env('BANK_TRANSFER_NOTE_PREFIX', 'CM {ORDER_NUMBER}'),
+    ]),
 ];
-

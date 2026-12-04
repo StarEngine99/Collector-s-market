@@ -37,10 +37,15 @@ Sao chép các biến mẫu từ [`.env.example`](.env.example) vào file `.env`
 2. **Thông tin tài khoản ngân hàng nhận chuyển khoản (A5)**:
    - Cấu hình qua `config/storefront.php` đọc từ các biến `.env`:
      - `BANK_TRANSFER_BANK_NAME`
+     - `BANK_TRANSFER_BANK_ID` (ngân hàng/mã BIN dùng để tạo QR VietQR)
      - `BANK_TRANSFER_ACCOUNT_NUMBER`
      - `BANK_TRANSFER_ACCOUNT_HOLDER`
      - `BANK_TRANSFER_BRANCH`
-   - Trong `.env.example` chỉ lưu giá trị giả; điền thông tin tài khoản thật vào `.env` nội bộ khi chạy demo.
+     - `BANK_TRANSFER_NOTE_PREFIX` (dùng `{ORDER_NUMBER}` làm chỗ thế mã đơn)
+   - Chuyển khoản bị ẩn/khóa cho đến khi cấu hình ngân hàng, số tài khoản và chủ tài khoản hợp lệ trong biến môi trường.
+   - `BANK_TRANSFER_BANK_ID` cần thiết để tạo QR VietQR; nếu chưa khai báo, khách vẫn có thể chuyển khoản thủ công khi thông tin tài khoản đã hợp lệ.
+   - `.env.example` để trống số tài khoản và tên chủ tài khoản; không lưu thông tin ngân hàng cá nhân trong Git.
+   - Trên Railway, thêm thông tin tài khoản trong phần Variables của service `web`, sau đó redeploy. Ở môi trường local, cập nhật `.env` và chạy `php artisan config:clear`.
 
 ---
 

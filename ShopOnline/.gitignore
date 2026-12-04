@@ -16,6 +16,8 @@
 /public/build
 /public/hot
 /public/storage
+/storage/framework/sessions/*
+/storage/framework/views/*
 /_archive/
 /storage/*.key
 /storage/pail

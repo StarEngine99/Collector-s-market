@@ -2,18 +2,19 @@
 
 namespace App\Http\Requests;
 
+use App\Support\BankTransfer;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
 /**
  * Xác thực dữ liệu Đặt hàng / Thanh toán (A5).
- * Chỉ chấp nhận 2 phương thức thanh toán đã chốt: COD ('cod') và Chuyển khoản ('bank_transfer').
+ * Chấp nhận Chuyển khoản ('bank_transfer') chỉ khi cửa hàng đã cấu hình tài khoản nhận tiền.
  */
 class CheckoutRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return $this->user() !== null && !$this->user()->isLocked();
+        return $this->user() !== null && ! $this->user()->isLocked();
     }
 
     /**
@@ -21,6 +22,11 @@ class CheckoutRequest extends FormRequest
      */
     public function rules(): array
     {
+        $paymentMethods = ['cod'];
+        if (BankTransfer::isConfigured(config('storefront.bank_transfer', []))) {
+            $paymentMethods[] = 'bank_transfer';
+        }
+
         return [
             'MaDiaChi' => ['nullable', 'integer'],
             'TenNguoiNhan' => ['required', 'string', 'min:2', 'max:150'],
@@ -34,7 +40,7 @@ class CheckoutRequest extends FormRequest
             'QuanHuyen' => ['required', 'string', 'min:2', 'max:120'],
             'PhuongXa' => ['required', 'string', 'min:2', 'max:120'],
             'DiaChiChiTiet' => ['required', 'string', 'min:3', 'max:255'],
-            'PhuongThuc' => ['required', Rule::in(['cod', 'bank_transfer'])],
+            'PhuongThuc' => ['required', Rule::in($paymentMethods)],
             'GhiChu' => ['nullable', 'string', 'max:1000'],
             'luu_dia_chi' => ['nullable', 'boolean'],
         ];
@@ -57,7 +63,7 @@ class CheckoutRequest extends FormRequest
             'DiaChiChiTiet.required' => 'Vui lòng nhập số nhà, tên đường chi tiết.',
             'DiaChiChiTiet.min' => 'Địa chỉ chi tiết phải có ít nhất 3 ký tự.',
             'PhuongThuc.required' => 'Vui lòng chọn phương thức thanh toán.',
-            'PhuongThuc.in' => 'Phương thức thanh toán chỉ hỗ trợ COD hoặc Chuyển khoản ngân hàng.',
+            'PhuongThuc.in' => 'Phương thức thanh toán này chưa được cửa hàng cấu hình.',
             'GhiChu.max' => 'Ghi chú đơn hàng tối đa 1000 ký tự.',
         ];
     }

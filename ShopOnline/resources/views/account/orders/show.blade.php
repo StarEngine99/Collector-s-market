@@ -93,26 +93,20 @@
     @if(($payment->PhuongThuc ?? '') === \App\Support\OrderStatus::PAYMENT_METHOD_BANK_TRANSFER
         && ($payment->TrangThai ?? '') === \App\Support\OrderStatus::PAYMENT_STATUS_PENDING
         && $order->TrangThai !== \App\Support\OrderStatus::CANCELLED)
-        @php
-            $transferNote = str_replace(
-                '{ORDER_NUMBER}',
-                $order->SoDonHang,
-                (string) ($bankTransferConfig['transfer_note_prefix'] ?? 'CM {ORDER_NUMBER}')
-            );
-        @endphp
         <div class="card border-primary shadow-sm mb-4">
             <div class="card-header bg-primary text-white fw-bold">
                 Thông tin chuyển khoản ngân hàng
             </div>
             <div class="card-body">
-                <div class="row g-3">
+                @if ($bankTransferConfigured)
+                    <div class="row g-3">
                     <div class="col-md-6">
                         <div class="small text-muted">Ngân hàng</div>
                         <div class="fw-bold">{{ $bankTransferConfig['bank_name'] ?? '' }}</div>
                     </div>
                     <div class="col-md-6">
                         <div class="small text-muted">Chi nhánh</div>
-                        <div class="fw-semibold">{{ $bankTransferConfig['bank_branch'] ?? '' }}</div>
+                        <div class="fw-semibold">{{ $bankTransferConfig['branch'] ?? '' }}</div>
                     </div>
                     <div class="col-md-6">
                         <div class="small text-muted">Số tài khoản</div>
@@ -130,7 +124,13 @@
                         <div class="small text-muted">Nội dung chuyển khoản</div>
                         <div class="fw-bold font-monospace bg-light border rounded px-2 py-1 d-inline-block">{{ $transferNote }}</div>
                     </div>
-                </div>
+                    </div>
+                    @include('checkout._vietqr', ['qrImageUrl' => $qrImageUrl, 'order' => $order, 'bankTransferConfigured' => $bankTransferConfigured])
+                @else
+                    <div class="alert alert-warning mb-0">
+                        Tài khoản nhận tiền chưa được cửa hàng cấu hình. Vui lòng liên hệ cửa hàng trước khi thanh toán.
+                    </div>
+                @endif
             </div>
         </div>
     @endif

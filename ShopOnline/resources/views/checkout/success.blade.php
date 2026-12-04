@@ -44,40 +44,47 @@
                             Vui lòng chuyển khoản đúng số tiền và nội dung bên dưới. Quản trị viên sẽ xác nhận trạng thái
                             <strong>Đã thanh toán</strong> ngay sau khi nhận được tiền.
                         </p>
-                        <div class="table-responsive">
-                            <table class="table table-bordered table-sm mb-0">
-                                <tbody>
-                                    <tr>
-                                        <th class="bg-light" style="width: 35%;">Ngân hàng</th>
-                                        <td>{{ $bankTransferConfig['bank_name'] ?? 'Đang cập nhật' }}</td>
-                                    </tr>
-                                    <tr>
-                                        <th class="bg-light">Số tài khoản</th>
-                                        <td class="font-monospace fw-bold text-primary">{{ $bankTransferConfig['account_number'] ?? 'Đang cập nhật' }}</td>
-                                    </tr>
-                                    <tr>
-                                        <th class="bg-light">Chủ tài khoản</th>
-                                        <td class="fw-semibold">{{ $bankTransferConfig['account_holder'] ?? 'Đang cập nhật' }}</td>
-                                    </tr>
-                                    @if (!empty($bankTransferConfig['branch']))
+                        @if ($bankTransferConfigured)
+                            <div class="table-responsive">
+                                <table class="table table-bordered table-sm mb-0">
+                                    <tbody>
                                         <tr>
-                                            <th class="bg-light">Chi nhánh</th>
-                                            <td>{{ $bankTransferConfig['branch'] }}</td>
+                                            <th class="bg-light" style="width: 35%;">Ngân hàng</th>
+                                            <td>{{ $bankTransferConfig['bank_name'] }}</td>
                                         </tr>
-                                    @endif
-                                    <tr>
-                                        <th class="bg-light">Số tiền cần chuyển</th>
-                                        <td class="fw-bold text-danger">{{ number_format((float) $order->TongTien, 0, ',', '.') }} đ</td>
-                                    </tr>
-                                    <tr>
-                                        <th class="bg-light">Nội dung chuyển khoản</th>
-                                        <td>
-                                            <span class="badge bg-warning text-dark font-monospace fs-6">{{ $order->SoDonHang }}</span>
-                                        </td>
-                                    </tr>
-                                </tbody>
-                            </table>
-                        </div>
+                                        <tr>
+                                            <th class="bg-light">Số tài khoản</th>
+                                            <td class="font-monospace fw-bold text-primary">{{ $bankTransferConfig['account_number'] }}</td>
+                                        </tr>
+                                        <tr>
+                                            <th class="bg-light">Chủ tài khoản</th>
+                                            <td class="fw-semibold">{{ $bankTransferConfig['account_holder'] }}</td>
+                                        </tr>
+                                        @if (!empty($bankTransferConfig['branch']))
+                                            <tr>
+                                                <th class="bg-light">Chi nhánh</th>
+                                                <td>{{ $bankTransferConfig['branch'] }}</td>
+                                            </tr>
+                                        @endif
+                                        <tr>
+                                            <th class="bg-light">Số tiền cần chuyển</th>
+                                            <td class="fw-bold text-danger">{{ number_format((float) $order->TongTien, 0, ',', '.') }} đ</td>
+                                        </tr>
+                                        <tr>
+                                            <th class="bg-light">Nội dung chuyển khoản</th>
+                                            <td>
+                                                <span class="badge bg-warning text-dark font-monospace fs-6">{{ $transferNote }}</span>
+                                            </td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                            @include('checkout._vietqr', ['qrImageUrl' => $qrImageUrl, 'order' => $order, 'bankTransferConfigured' => $bankTransferConfigured])
+                        @else
+                            <div class="alert alert-warning mb-0">
+                                Tài khoản nhận tiền chưa được cửa hàng cấu hình. Vui lòng liên hệ cửa hàng trước khi thanh toán.
+                            </div>
+                        @endif
                     </div>
                 </div>
             @endif

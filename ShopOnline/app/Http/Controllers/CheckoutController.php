@@ -5,6 +5,8 @@ namespace App\Http\Controllers;
 use App\Http\Requests\CheckoutRequest;
 use App\Services\CartService;
 use App\Services\CheckoutService;
+use App\Support\BankTransfer;
+use App\Support\VietQr;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -58,13 +60,15 @@ class CheckoutController extends Controller
 
         $addresses = $this->checkoutService->getUserAddresses($userId);
         $defaultAddress = $addresses->firstWhere('MacDinh', 1) ?? $addresses->first();
+        $bankTransferConfig = config('storefront.bank_transfer', []);
 
         return view('checkout.index', [
             'user' => $user,
             'summary' => $summary,
             'addresses' => $addresses,
             'defaultAddress' => $defaultAddress,
-            'bankTransferConfig' => config('storefront.bank_transfer', []),
+            'bankTransferConfig' => $bankTransferConfig,
+            'bankTransferConfigured' => BankTransfer::isConfigured($bankTransferConfig),
         ]);
     }
 
@@ -114,12 +118,27 @@ class CheckoutController extends Controller
         $orderData = $this->checkoutService->getOrderForCustomer($orderNumber, (int) $user->getKey());
         abort_if($orderData === null, 404);
 
+        $bankTransferConfig = config('storefront.bank_transfer', []);
+        $transferNote = str_replace(
+            '{ORDER_NUMBER}',
+            $orderData['order']->SoDonHang,
+            (string) ($bankTransferConfig['transfer_note_prefix'] ?? 'CM {ORDER_NUMBER}')
+        );
+        $bankTransferConfigured = BankTransfer::isConfigured($bankTransferConfig);
+        $isPendingBankTransfer = ($orderData['payment']->PhuongThuc ?? '') === 'bank_transfer'
+            && ($orderData['payment']->TrangThai ?? '') === 'pending';
+
         return view('checkout.success', [
             'order' => $orderData['order'],
             'items' => $orderData['items'],
             'payment' => $orderData['payment'],
             'coupon' => $orderData['coupon'],
-            'bankTransferConfig' => config('storefront.bank_transfer', []),
+            'bankTransferConfig' => $bankTransferConfig,
+            'bankTransferConfigured' => $bankTransferConfigured,
+            'transferNote' => $transferNote,
+            'qrImageUrl' => $isPendingBankTransfer && $bankTransferConfigured
+                ? VietQr::imageUrl($bankTransferConfig, (int) round((float) $orderData['order']->TongTien), $transferNote)
+                : null,
         ]);
     }
 }

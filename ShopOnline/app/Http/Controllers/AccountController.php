@@ -7,7 +7,9 @@ use App\Http\Requests\Account\UpdateProfileRequest;
 use App\Services\AccountAddressService;
 use App\Services\AccountService;
 use App\Services\OrderManagementService;
+use App\Support\BankTransfer;
 use App\Support\OrderStatus;
+use App\Support\VietQr;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -174,12 +176,28 @@ class AccountController extends Controller
         $detail = $this->accountService->getCustomerOrderDetail($orderNumber, (int) $user->getKey());
         abort_if($detail === null, 404);
 
+        $bankTransferConfig = config('storefront.bank_transfer', []);
+        $transferNote = str_replace(
+            '{ORDER_NUMBER}',
+            $detail['order']->SoDonHang,
+            (string) ($bankTransferConfig['transfer_note_prefix'] ?? 'CM {ORDER_NUMBER}')
+        );
+        $bankTransferConfigured = BankTransfer::isConfigured($bankTransferConfig);
+        $isPendingBankTransfer = ($detail['payment']->PhuongThuc ?? '') === OrderStatus::PAYMENT_METHOD_BANK_TRANSFER
+            && ($detail['payment']->TrangThai ?? '') === OrderStatus::PAYMENT_STATUS_PENDING
+            && $detail['order']->TrangThai !== OrderStatus::CANCELLED;
+
         return view('account.orders.show', [
             'order' => $detail['order'],
             'items' => $detail['items'],
             'payment' => $detail['payment'],
             'coupon' => $detail['coupon'],
-            'bankTransferConfig' => config('storefront.bank_transfer', []),
+            'bankTransferConfig' => $bankTransferConfig,
+            'bankTransferConfigured' => $bankTransferConfigured,
+            'transferNote' => $transferNote,
+            'qrImageUrl' => $isPendingBankTransfer && $bankTransferConfigured
+                ? VietQr::imageUrl($bankTransferConfig, (int) round((float) $detail['order']->TongThanhToan), $transferNote)
+                : null,
         ]);
     }
 
