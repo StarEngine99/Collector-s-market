@@ -62,6 +62,7 @@ class ProductPresentationService
             $firstImage = $images->first();
 
             $product->DanhSachHinhAnh = $images;
+            $product->MaHinhAnhDaiDien = $firstImage->MaHinhAnh ?? null;
             $product->HinhAnhDaiDien = $firstImage->DuongDanHinhAnh ?? null;
             $product->MoTaHinhAnh = $firstImage->MoTaHinhAnh ?? $product->TenSanPham;
             $publishedAt = $product->NgayDang !== null ? Carbon::parse($product->NgayDang) : null;

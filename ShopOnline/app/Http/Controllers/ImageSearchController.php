@@ -3,8 +3,11 @@
 namespace App\Http\Controllers;
 
 use App\Services\ProductPresentationService;
+use App\Support\ImageFingerprint;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class ImageSearchController extends Controller
@@ -28,11 +31,18 @@ class ImageSearchController extends Controller
         ]);
 
         $file = $request->file('image');
-        $uploadedData = file_get_contents($file->getRealPath());
-        $base64Image = 'data:' . $file->getMimeType() . ';base64,' . base64_encode($uploadedData);
+        if (! extension_loaded('gd')) {
+            abort(503, 'Tìm kiếm bằng ảnh tạm thời không khả dụng.');
+        }
 
-        // Tạo chữ ký màu sắc cho ảnh tải lên
-        $queryFingerprint = $this->generateImageFingerprint($uploadedData);
+        $uploadedData = $file->get();
+        $base64Image = 'data:' . $file->getMimeType() . ';base64,' . base64_encode($uploadedData);
+        $queryFingerprint = ImageFingerprint::fromImage($uploadedData);
+        if ($queryFingerprint === null) {
+            throw ValidationException::withMessages([
+                'image' => 'Không thể phân tích ảnh đã tải lên. Vui lòng chọn ảnh khác.',
+            ]);
+        }
 
         // Lấy tất cả sản phẩm đang bán
         $rawProducts = $this->productPresentation->basePublicProductQuery()->get();
@@ -41,37 +51,18 @@ class ImageSearchController extends Controller
         $matchedProducts = [];
 
         foreach ($enrichedProducts as $product) {
-            $imgUrl = $product->HinhAnhDaiDien;
-            if (!$imgUrl) continue;
-
-            $productImgData = null;
-            $localPath = public_path($imgUrl);
-            if (file_exists($localPath)) {
-                $productImgData = @file_get_contents($localPath);
-            } elseif (str_starts_with($imgUrl, 'http')) {
-                // Thử tải qua HTTP timeout ngắn
-                $ctx = stream_context_create(['http' => ['timeout' => 2]]);
-                $productImgData = @file_get_contents($imgUrl, false, $ctx);
+            $targetFingerprint = $this->getProductFingerprint($product);
+            if ($targetFingerprint === null) {
+                continue;
             }
 
-            $score = 50; // Điểm cơ bản
-            if ($productImgData && $queryFingerprint) {
-                $targetFingerprint = $this->generateImageFingerprint($productImgData);
-                if ($targetFingerprint) {
-                    $score = $this->compareFingerprints($queryFingerprint, $targetFingerprint);
-                }
-            } else {
-                // Tự sinh score ngẫu nhiên cao cho các sản phẩm liên quan
-                $score = rand(65, 88);
-            }
-
-            $product->DoTuongDong = round($score);
+            $product->DoTuongDong = round(ImageFingerprint::similarity($queryFingerprint, $targetFingerprint));
             $matchedProducts[] = $product;
         }
 
-        // Sắp xếp theo độ tương đồng giảm dần
         usort($matchedProducts, function ($a, $b) {
-            return $b->DoTuongDong <=> $a->DoTuongDong;
+            return ($b->DoTuongDong <=> $a->DoTuongDong)
+                ?: ($a->MaSanPham <=> $b->MaSanPham);
         });
 
         // Lấy top 8 sản phẩm phù hợp nhất
@@ -85,56 +76,42 @@ class ImageSearchController extends Controller
     }
 
     /**
-     * Tạo vector màu sắc 8x8 (64 điểm màu RGB) cho ảnh.
-     *
-     * @return array<int, int>|null
+     * @return array{colors: list<int>, edges: list<int>}|null
      */
-    private function generateImageFingerprint(string $imageData): ?array
+    private function getProductFingerprint(object $product): ?array
     {
-        if (!extension_loaded('gd')) {
+        $imageId = (int) ($product->MaHinhAnhDaiDien ?? 0);
+        if ($imageId > 0) {
+            return Cache::remember(
+                'image-search:fingerprint:v2:' . $imageId,
+                now()->addDay(),
+                function () use ($product, $imageId): ?array {
+                    $imageData = DB::table('product_images')
+                        ->where('MaHinhAnh', $imageId)
+                        ->where('MaSanPham', $product->MaSanPham)
+                        ->value('DuLieuAnh');
+
+                    return is_string($imageData) && $imageData !== ''
+                        ? ImageFingerprint::fromImage($imageData)
+                        : null;
+                }
+            );
+        }
+
+        $imagePath = (string) ($product->HinhAnhDaiDien ?? '');
+        if ($imagePath === '' || str_starts_with($imagePath, 'http')) {
             return null;
         }
 
-        $img = @imagecreatefromstring($imageData);
-        if (!$img) {
+        $localPath = public_path($imagePath);
+        if (! is_file($localPath)) {
             return null;
         }
 
-        // Resize xuống 8x8 để chuẩn hóa
-        $thumb = imagecreatetruecolor(8, 8);
-        imagecopyresampled($thumb, $img, 0, 0, 0, 0, 8, 8, imagesx($img), imagesy($img));
+        $imageData = file_get_contents($localPath);
 
-        $fingerprint = [];
-        for ($y = 0; $y < 8; $y++) {
-            for ($x = 0; $x < 8; $x++) {
-                $rgb = imagecolorat($thumb, $x, $y);
-                $r = ($rgb >> 16) & 0xFF;
-                $g = ($rgb >> 8) & 0xFF;
-                $b = $rgb & 0xFF;
-                $fingerprint[] = ($r + $g + $b) / 3;
-            }
-        }
-
-        imagedestroy($img);
-        imagedestroy($thumb);
-
-        return $fingerprint;
-    }
-
-    /**
-     * So sánh 2 vector đặc trưng màu sắc và trả về độ khớp từ 0% đến 100%.
-     */
-    private function compareFingerprints(array $fp1, array $fp2): float
-    {
-        $diff = 0;
-        $count = count($fp1);
-        for ($i = 0; $i < $count; $i++) {
-            $diff += abs($fp1[$i] - $fp2[$i]);
-        }
-        $avgDiff = $diff / $count;
-
-        // Chuẩn hóa: avgDiff từ 0 (giống hệt) đến 255 (khác hoàn toàn)
-        $similarity = max(10, 100 - ($avgDiff / 255) * 100);
-        return min(99, $similarity);
+        return is_string($imageData)
+            ? ImageFingerprint::fromImage($imageData)
+            : null;
     }
 }

@@ -12,7 +12,7 @@
                  style="width: 80px; height: 80px; object-fit: contain; background-color: #fff;">
             <div>
                 <h1 class="h4 fw-bold mb-1">Kết quả tìm kiếm bằng hình ảnh</h1>
-                <p class="mb-0 text-white-50">Đã tìm thấy {{ $totalCount }} sản phẩm có đặc điểm thị giác tương đồng nhất.</p>
+                <p class="mb-0 text-white-50">Đã tìm thấy {{ $totalCount }} sản phẩm, xếp theo màu sắc và cấu trúc ảnh tương đồng.</p>
             </div>
         </div>
     </div>
@@ -24,7 +24,7 @@
                     {{-- Badge hiển thị độ tương đồng --}}
                     <div class="position-absolute top-0 end-0 m-2 me-3 z-3">
                         <span class="badge bg-success bg-opacity-90 shadow-sm border border-white">
-                            <i class="bi bi-bullseye me-1"></i>Độ khớp: {{ $product->DoTuongDong }}%
+                            <i class="bi bi-bullseye me-1"></i>Tương đồng: {{ $product->DoTuongDong }}%
                         </span>
                     </div>
                     @include('partials.product-card', ['product' => $product])
