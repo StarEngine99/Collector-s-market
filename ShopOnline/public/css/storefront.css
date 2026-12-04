@@ -9,9 +9,111 @@
     text-decoration: underline !important;
 }
 
+.customer-support-widget {
+    position: fixed;
+    right: 1.25rem;
+    bottom: 1.25rem;
+    z-index: 1040;
+}
+
+.customer-support-widget > summary {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    padding: .75rem 1rem;
+    border: 0;
+    border-radius: 999px;
+    background: #0d6efd;
+    box-shadow: 0 .4rem 1.25rem rgba(13, 110, 253, .35);
+    color: #fff;
+    cursor: pointer;
+    font-weight: 700;
+    list-style: none;
+}
+
+.customer-support-widget > summary::-webkit-details-marker {
+    display: none;
+}
+
+.customer-support-widget > summary:hover {
+    background: #0b5ed7;
+}
+
+.customer-support-widget > summary:focus-visible,
+.customer-support-action:focus-visible {
+    outline: 3px solid #ffc107;
+    outline-offset: 3px;
+}
+
+.customer-support-actions {
+    position: absolute;
+    right: 0;
+    bottom: calc(100% + .65rem);
+    display: grid;
+    gap: .5rem;
+    min-width: 205px;
+    padding: .6rem;
+    border: 1px solid rgba(15, 23, 42, .1);
+    border-radius: .85rem;
+    background: #fff;
+    box-shadow: 0 .5rem 1.5rem rgba(15, 23, 42, .2);
+}
+
+.customer-support-action {
+    display: flex;
+    align-items: center;
+    gap: .65rem;
+    padding: .7rem .8rem;
+    border-radius: .6rem;
+    color: #fff;
+    font-size: .9rem;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.customer-support-call {
+    background: #198754;
+}
+
+.customer-support-call:hover {
+    background: #157347;
+    color: #fff;
+}
+
+.customer-support-zalo {
+    background: #0068ff;
+}
+
+.customer-support-zalo:hover {
+    background: #0054cc;
+    color: #fff;
+}
+
+.customer-support-zalo-mark {
+    display: inline-grid;
+    width: 1.7rem;
+    height: 1.7rem;
+    place-items: center;
+    border: 1px solid currentColor;
+    border-radius: 50%;
+    font-size: .55rem;
+    font-weight: 800;
+}
+
 @media (max-width: 991.98px) {
     .storefront-search-form {
         width: 100%;
+    }
+}
+
+@media (max-width: 575.98px) {
+    .customer-support-widget {
+        right: .75rem;
+        bottom: .75rem;
+    }
+
+    .customer-support-widget > summary {
+        padding: .7rem .85rem;
     }
 }
 

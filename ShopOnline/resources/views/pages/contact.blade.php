@@ -13,6 +13,23 @@
                     </p>
                     <ul class="list-unstyled d-flex flex-column gap-3 mt-4 mb-0">
                         <li class="d-flex align-items-start gap-2">
+                            <i class="bi bi-telephone text-primary fs-5"></i>
+                            <div>
+                                <div class="fw-semibold">Hotline chăm sóc khách hàng</div>
+                                <a class="small text-decoration-none" href="tel:0886505029">0886 505 029</a>
+                            </div>
+                        </li>
+                        <li class="d-flex align-items-start gap-2">
+                            <i class="bi bi-chat-dots text-primary fs-5"></i>
+                            <div>
+                                <div class="fw-semibold">Nhắn tin qua Zalo</div>
+                                <a class="small text-decoration-none"
+                                   href="https://zalo.me/0886505029"
+                                   target="_blank"
+                                   rel="noopener noreferrer">Chat với CSKH trên Zalo</a>
+                            </div>
+                        </li>
+                        <li class="d-flex align-items-start gap-2">
                             <i class="bi bi-geo-alt text-primary fs-5"></i>
                             <div>
                                 <div class="fw-semibold">Địa chỉ</div>
