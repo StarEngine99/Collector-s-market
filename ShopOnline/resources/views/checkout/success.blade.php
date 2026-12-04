@@ -41,8 +41,12 @@
                     </div>
                     <div class="card-body p-4">
                         <p class="small text-muted mb-3">
-                            Vui lòng chuyển khoản đúng số tiền và nội dung bên dưới. Quản trị viên sẽ xác nhận trạng thái
-                            <strong>Đã thanh toán</strong> ngay sau khi nhận được tiền.
+                            Vui lòng chuyển đúng số tiền và nội dung bên dưới.
+                            @if (config('sepay.webhook_api_key'))
+                                SePay sẽ tự động cập nhật trạng thái sau khi nhận được giao dịch hợp lệ. Hãy tải lại trang nếu trạng thái chưa đổi.
+                            @else
+                                Quản trị viên sẽ xác nhận trạng thái thanh toán sau khi nhận được tiền.
+                            @endif
                         </p>
                         @if ($bankTransferConfigured)
                             <div class="table-responsive">

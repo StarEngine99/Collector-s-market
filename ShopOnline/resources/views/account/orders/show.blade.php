@@ -99,6 +99,13 @@
             </div>
             <div class="card-body">
                 @if ($bankTransferConfigured)
+                    <p class="small text-muted">
+                        @if (config('sepay.webhook_api_key'))
+                            SePay sẽ tự động cập nhật trạng thái sau khi nhận được giao dịch hợp lệ. Hãy tải lại trang nếu trạng thái chưa đổi.
+                        @else
+                            Quản trị viên sẽ xác nhận trạng thái thanh toán sau khi nhận được tiền.
+                        @endif
+                    </p>
                     <div class="row g-3">
                     <div class="col-md-6">
                         <div class="small text-muted">Ngân hàng</div>

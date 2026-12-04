@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\CartController;
 use App\Http\Controllers\CheckoutController;
+use App\Http\Controllers\SePayWebhookController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -24,6 +25,10 @@ Route::delete('/gio-hang/xoa-tat-ca', [CartController::class, 'clear'])->name('c
 
 Route::post('/gio-hang/ma-giam-gia', [CartController::class, 'applyCoupon'])->name('cart.coupon.apply');
 Route::delete('/gio-hang/ma-giam-gia', [CartController::class, 'removeCoupon'])->name('cart.coupon.remove');
+
+Route::post('/webhooks/sepay', SePayWebhookController::class)
+    ->middleware('throttle:120,1')
+    ->name('webhooks.sepay');
 
 // Thanh toán & Tạo đơn: bắt buộc phải đăng nhập
 Route::middleware('auth')->group(function (): void {

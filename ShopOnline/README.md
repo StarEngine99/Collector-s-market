@@ -46,6 +46,12 @@ Sao chép các biến mẫu từ [`.env.example`](.env.example) vào file `.env`
    - `BANK_TRANSFER_BANK_ID` cần thiết để tạo QR VietQR; nếu chưa khai báo, khách vẫn có thể chuyển khoản thủ công khi thông tin tài khoản đã hợp lệ.
    - `.env.example` để trống số tài khoản và tên chủ tài khoản; không lưu thông tin ngân hàng cá nhân trong Git.
    - Trên Railway, thêm thông tin tài khoản trong phần Variables của service `web`, sau đó redeploy. Ở môi trường local, cập nhật `.env` và chạy `php artisan config:clear`.
+3. **Tự động xác nhận chuyển khoản qua SePay**:
+   - Kết nối tài khoản ngân hàng của cửa hàng với SePay, rồi tạo một webhook cho sự kiện **Có tiền vào**.
+   - Đặt URL webhook là `https://web-production-33a7ad39.up.railway.app/webhooks/sepay`, chọn gửi JSON và xác thực **API Key**.
+   - Đặt cùng API Key đó vào biến Railway `SEPAY_WEBHOOK_API_KEY` (không đưa khóa vào Git hoặc gửi qua chat). Sau khi cập nhật biến, redeploy service.
+   - Chỉ giao dịch tiền vào đúng tài khoản nhận, có mã đơn dạng `DH-YYYYMMDD-XXXXXX` trong nội dung và đúng tổng tiền đơn mới được tự động đánh dấu đã thanh toán. Giao dịch trùng, sai số tiền, sai tài khoản hoặc đơn đã hủy không được áp dụng.
+   - SePay yêu cầu tài khoản ngân hàng được kết nối để nhận biến động số dư; QR NAPAS tĩnh không hỗ trợ webhook. Hãy dùng tài khoản ngân hàng đã kết nối SePay cho cấu hình nhận tiền.
 
 ---
 
