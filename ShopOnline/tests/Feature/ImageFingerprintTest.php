@@ -41,4 +41,27 @@ class ImageFingerprintTest extends TestCase
             ['colors' => [], 'edges' => []]
         ));
     }
+
+    public function test_it_extracts_color_and_edge_features_from_a_valid_image(): void
+    {
+        if (! extension_loaded('gd')) {
+            $this->markTestSkipped('GD is installed in the production Docker image.');
+        }
+
+        $image = imagecreatetruecolor(16, 16);
+        $color = imagecolorallocate($image, 40, 120, 200);
+        imagefill($image, 0, 0, $color);
+
+        ob_start();
+        imagepng($image);
+        $imageData = ob_get_clean();
+        imagedestroy($image);
+
+        $fingerprint = ImageFingerprint::fromImage($imageData);
+
+        $this->assertNotNull($fingerprint);
+        $this->assertCount(16 * 16 * 3, $fingerprint['colors']);
+        $this->assertCount(16 * 15 * 2, $fingerprint['edges']);
+        $this->assertSame(100.0, ImageFingerprint::similarity($fingerprint, $fingerprint));
+    }
 }
