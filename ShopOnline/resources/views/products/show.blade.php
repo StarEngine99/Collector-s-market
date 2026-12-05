@@ -270,10 +270,19 @@
                                     <label class="form-label small fw-semibold text-muted mb-1">Chọn số sao đánh giá:</label>
                                     <div class="star-rating-select d-flex gap-2 text-warning fs-4 cursor-pointer" id="starRatingSelect">
                                         @for ($i = 1; $i <= 5; $i++)
-                                            <i class="bi bi-star-fill star-option" data-value="{{ $i }}" style="cursor: pointer;"></i>
+                                            <button type="button"
+                                                    class="btn btn-link p-0 text-warning star-option"
+                                                    data-value="{{ $i }}"
+                                                    aria-label="{{ $i }} sao"
+                                                    aria-pressed="{{ $i <= (int) old('SoSao', 5) ? 'true' : 'false' }}">
+                                                <i class="bi bi-star-fill" aria-hidden="true"></i>
+                                            </button>
                                         @endfor
                                     </div>
-                                    <input type="hidden" name="SoSao" id="inputSoSao" value="5">
+                                    <input type="hidden" name="SoSao" id="inputSoSao" value="{{ old('SoSao', 5) }}">
+                                    @error('SoSao')
+                                        <div class="text-danger small mt-1">{{ $message }}</div>
+                                    @enderror
                                 </div>
 
                                 <div class="mb-3">
@@ -281,7 +290,10 @@
                                               class="form-control"
                                               rows="3"
                                               placeholder="Chia sẻ cảm nhận về chất lượng mô hình/thẻ bài, độ hoàn thiện, đóng gói..."
-                                              required></textarea>
+                                              required>{{ old('NoiDung') }}</textarea>
+                                    @error('NoiDung')
+                                        <div class="text-danger small mt-1">{{ $message }}</div>
+                                    @enderror
                                 </div>
 
                                 <button type="submit" class="btn btn-primary btn-sm px-4">
@@ -450,6 +462,35 @@
                     updateDetailImage(currentIndex + 1);
                 }
             });
+        });
+    </script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const ratingSelect = document.getElementById('starRatingSelect');
+            const ratingInput = document.getElementById('inputSoSao');
+
+            if (!ratingSelect || !ratingInput) return;
+
+            const stars = ratingSelect.querySelectorAll('.star-option');
+
+            function setRating(rating) {
+                ratingInput.value = String(rating);
+                stars.forEach((star) => {
+                    const selected = Number(star.dataset.value) <= rating;
+                    star.setAttribute('aria-pressed', selected ? 'true' : 'false');
+                    const icon = star.querySelector('i');
+                    icon.classList.toggle('bi-star-fill', selected);
+                    icon.classList.toggle('bi-star', !selected);
+                    star.classList.toggle('text-warning', selected);
+                    star.classList.toggle('text-secondary', !selected);
+                });
+            }
+
+            stars.forEach((star) => {
+                star.addEventListener('click', () => setRating(Number(star.dataset.value)));
+            });
+
+            setRating(Number(ratingInput.value));
         });
     </script>
 @endpush
