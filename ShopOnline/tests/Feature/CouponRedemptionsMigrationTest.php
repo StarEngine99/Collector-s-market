@@ -15,6 +15,10 @@ class CouponRedemptionsMigrationTest extends TestCase
         parent::setUp();
 
         Schema::dropIfExists('coupon_redemptions');
+        Schema::dropIfExists('orders');
+        Schema::create('orders', function (Blueprint $table): void {
+            $table->bigIncrements('MaDonHang');
+        });
         Schema::create('coupon_redemptions', function (Blueprint $table): void {
             $table->bigIncrements('MaLuotSuDung');
             $table->unsignedBigInteger('MaPhieuGiamGia');
@@ -23,7 +27,12 @@ class CouponRedemptionsMigrationTest extends TestCase
             $table->decimal('TienGiam', 12, 2);
             $table->timestamp('SuDungLuc')->useCurrent();
             $table->unique('MaDonHang', 'coupon_redemptions_order_unique');
+            $table->foreign('MaDonHang', 'coupon_redemptions_order_fk')
+                ->references('MaDonHang')
+                ->on('orders')
+                ->cascadeOnDelete();
         });
+        DB::table('orders')->insert(['MaDonHang' => 12]);
     }
 
     public function test_it_allows_different_coupons_for_one_order_but_prevents_duplicate_redemptions(): void
