@@ -19,6 +19,12 @@ Route::middleware(['auth', 'can:users.manage'])
     ->group(function (): void {
         Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
         Route::get('/danh-gia', [ReviewController::class, 'index'])->name('reviews.index');
+        Route::patch('/danh-gia/{reviewId}/hien-thi', [ReviewController::class, 'toggleVisibility'])
+            ->whereNumber('reviewId')
+            ->name('reviews.visibility');
+        Route::delete('/danh-gia/{reviewId}', [ReviewController::class, 'destroy'])
+            ->whereNumber('reviewId')
+            ->name('reviews.destroy');
     });
 
 Route::middleware(['auth', 'can:reports.view'])

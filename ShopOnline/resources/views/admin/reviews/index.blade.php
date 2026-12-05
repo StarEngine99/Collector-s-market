@@ -18,6 +18,7 @@
                         <th>Nội dung</th>
                         <th>Trạng thái</th>
                         <th>Ngày gửi</th>
+                        <th class="text-end">Thao tác</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -45,15 +46,41 @@
                                     <span class="badge bg-success">Đã đăng</span>
                                 @elseif ($review->TrangThai === 'pending')
                                     <span class="badge bg-warning text-dark">Chờ duyệt</span>
+                                @elseif ($review->TrangThai === 'rejected')
+                                    <span class="badge bg-secondary">Đã ẩn</span>
                                 @else
                                     <span class="badge bg-secondary">{{ $review->TrangThai }}</span>
                                 @endif
                             </td>
                             <td class="text-nowrap">{{ $review->NgayTao ? \Illuminate\Support\Carbon::parse($review->NgayTao)->format('d/m/Y H:i') : '—' }}</td>
+                            <td>
+                                <div class="d-flex justify-content-end gap-2">
+                                    <form method="POST" action="{{ route('admin.reviews.visibility', $review->MaDanhGia) }}">
+                                        @csrf
+                                        @method('PATCH')
+                                        <button type="submit" class="btn btn-sm {{ $review->TrangThai === 'published' ? 'btn-outline-secondary' : 'btn-outline-success' }}">
+                                            @if ($review->TrangThai === 'published')
+                                                Ẩn
+                                            @elseif ($review->TrangThai === 'rejected')
+                                                Hiện
+                                            @else
+                                                Đăng
+                                            @endif
+                                        </button>
+                                    </form>
+                                    <form method="POST"
+                                          action="{{ route('admin.reviews.destroy', $review->MaDanhGia) }}"
+                                          onsubmit="return confirm('Xóa vĩnh viễn đánh giá này?');">
+                                        @csrf
+                                        @method('DELETE')
+                                        <button type="submit" class="btn btn-sm btn-outline-danger">Xóa</button>
+                                    </form>
+                                </div>
+                            </td>
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="6" class="text-center text-muted py-4">Chưa có đánh giá sản phẩm.</td>
+                            <td colspan="7" class="text-center text-muted py-4">Chưa có đánh giá sản phẩm.</td>
                         </tr>
                     @endforelse
                 </tbody>

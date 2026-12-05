@@ -14,7 +14,7 @@ class ReportService
     /**
      * Tổng hợp dữ liệu báo cáo cho trang quản trị.
      *
-     * @param array<string, mixed> $filters
+     * @param  array<string, mixed>  $filters
      * @return array<string, mixed>
      */
     public function getDashboardData(array $filters): array
@@ -28,11 +28,11 @@ class ReportService
             ? Carbon::now()->subMonths(5)->startOfMonth()
             : Carbon::now()->subDays(29)->startOfDay();
 
-        $from = !empty($filters['from_date'])
+        $from = ! empty($filters['from_date'])
             ? Carbon::parse((string) $filters['from_date'])->startOfDay()
             : $defaultFrom;
 
-        $to = !empty($filters['to_date'])
+        $to = ! empty($filters['to_date'])
             ? Carbon::parse((string) $filters['to_date'])->endOfDay()
             : Carbon::now()->endOfDay();
 
@@ -69,13 +69,33 @@ class ReportService
             ? "DATE_FORMAT(COALESCE(DatLuc, NgayTao), '%Y-%m')"
             : 'DATE(COALESCE(DatLuc, NgayTao))';
 
-        return DB::table('orders')
+        $reportedRevenue = DB::table('orders')
             ->selectRaw("{$groupExpr} as nhan_thoi_gian, SUM(TongTien) as doanh_thu, COUNT(*) as so_don")
             ->where('TrangThai', 'completed')
             ->whereBetween(DB::raw('COALESCE(DatLuc, NgayTao)'), [$from->format('Y-m-d H:i:s'), $to->format('Y-m-d H:i:s')])
             ->groupByRaw($groupExpr)
             ->orderBy('nhan_thoi_gian')
-            ->get();
+            ->get()
+            ->keyBy('nhan_thoi_gian');
+
+        $series = collect();
+        $cursor = $period === 'monthly' ? $from->copy()->startOfMonth() : $from->copy()->startOfDay();
+        $lastPeriod = $period === 'monthly' ? $to->copy()->startOfMonth() : $to->copy()->startOfDay();
+
+        while ($cursor->lte($lastPeriod)) {
+            $label = $period === 'monthly' ? $cursor->format('Y-m') : $cursor->toDateString();
+            $periodRevenue = $reportedRevenue->get($label);
+
+            $series->push((object) [
+                'nhan_thoi_gian' => $label,
+                'doanh_thu' => $periodRevenue === null ? 0.0 : (float) $periodRevenue->doanh_thu,
+                'so_don' => $periodRevenue === null ? 0 : (int) $periodRevenue->so_don,
+            ]);
+
+            $cursor = $period === 'monthly' ? $cursor->addMonth() : $cursor->addDay();
+        }
+
+        return $series;
     }
 
     /**

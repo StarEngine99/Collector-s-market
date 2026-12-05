@@ -94,7 +94,7 @@
             Biểu đồ doanh thu {{ $filters['period'] === 'monthly' ? 'theo tháng' : 'theo ngày' }}
         </div>
         <div class="card-body">
-            @if ($revenueSeries->isNotEmpty())
+            @if ($summary['tong_don_hoan_thanh'] > 0)
                 <div style="height: 320px;">
                     <canvas id="revenueChart"></canvas>
                 </div>
@@ -184,34 +184,75 @@
 @endsection
 
 @push('scripts')
-    @if ($revenueSeries->isNotEmpty())
+    @if ($summary['tong_don_hoan_thanh'] > 0)
         {{-- Chart.js 4.4 (MIT License) --}}
         <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
         <script>
             const chartLabels = @json($revenueSeries->pluck('nhan_thoi_gian')->values());
             const chartData = @json($revenueSeries->pluck('doanh_thu')->map(fn ($v) => (float) $v)->values());
 
-            const ctx = document.getElementById('revenueChart');
-            if (ctx) {
-                new Chart(ctx, {
+            const canvas = document.getElementById('revenueChart');
+            if (canvas) {
+                new Chart(canvas, {
                     type: 'bar',
                     data: {
                         labels: chartLabels,
                         datasets: [{
-                            label: 'Doanh thu (VNĐ)',
+                            label: 'Doanh thu',
                             data: chartData,
-                            backgroundColor: 'rgba(13, 110, 253, 0.65)',
-                            borderColor: 'rgba(13, 110, 253, 1)',
+                            backgroundColor: 'rgba(37, 99, 235, 0.72)',
+                            hoverBackgroundColor: 'rgba(29, 78, 216, 0.9)',
+                            borderColor: '#2563eb',
                             borderWidth: 1,
-                            borderRadius: 4
+                            borderRadius: 6,
+                            barThickness: 20,
+                            maxBarThickness: 36
                         }]
                     },
                     options: {
                         responsive: true,
                         maintainAspectRatio: false,
+                        interaction: {
+                            mode: 'index',
+                            intersect: false
+                        },
+                        plugins: {
+                            legend: {
+                                display: false
+                            },
+                            tooltip: {
+                                callbacks: {
+                                    label: (context) => 'Doanh thu: ' + new Intl.NumberFormat('vi-VN', {
+                                        style: 'currency',
+                                        currency: 'VND',
+                                        maximumFractionDigits: 0
+                                    }).format(context.parsed.y)
+                                }
+                            }
+                        },
                         scales: {
+                            x: {
+                                grid: {
+                                    display: false
+                                },
+                                ticks: {
+                                    autoSkip: true,
+                                    maxTicksLimit: 12,
+                                    maxRotation: 0
+                                }
+                            },
                             y: {
-                                beginAtZero: true
+                                beginAtZero: true,
+                                title: {
+                                    display: true,
+                                    text: 'Doanh thu (VNĐ)'
+                                },
+                                ticks: {
+                                    callback: (value) => new Intl.NumberFormat('vi-VN', {
+                                        notation: 'compact',
+                                        maximumFractionDigits: 1
+                                    }).format(value)
+                                }
                             }
                         }
                     }
