@@ -318,13 +318,20 @@
                 @if (!empty($reviews) && $reviews->isNotEmpty())
                     <div class="d-flex flex-column gap-3">
                         @foreach ($reviews as $review)
-                            <div class="p-3 bg-white rounded-3 border">
+                            <div id="review-{{ $review->MaDanhGia }}" class="p-3 bg-white rounded-3 border" style="scroll-margin-top: 90px;">
                                 <div class="d-flex justify-content-between align-items-center mb-2">
                                     <div class="d-flex align-items-center gap-2">
-                                        <div class="rounded-circle bg-primary text-white d-flex align-items-center justify-content-center fw-bold"
-                                             style="width: 36px; height: 36px; font-size: 14px;">
-                                            {{ strtoupper(substr($review->HoTen ?? 'K', 0, 1)) }}
-                                        </div>
+                                        @if ($review->ReviewUserId && $review->HasAvatar)
+                                            <img src="{{ route('user-avatars.show', $review->ReviewUserId) }}"
+                                                 alt="Avatar của {{ $review->HoTen ?? 'Khách hàng' }}"
+                                                 class="rounded-circle flex-shrink-0"
+                                                 style="width:36px;height:36px;object-fit:cover;">
+                                        @else
+                                            <div class="rounded-circle bg-primary text-white d-flex align-items-center justify-content-center fw-bold flex-shrink-0"
+                                                 style="width: 36px; height: 36px; font-size: 14px;">
+                                                {{ strtoupper(substr($review->HoTen ?? 'K', 0, 1)) }}
+                                            </div>
+                                        @endif
                                         <div>
                                             <div class="fw-semibold small">{{ $review->HoTen ?? 'Khách hàng' }}</div>
                                             <div class="text-warning" style="font-size: 12px;">
@@ -339,6 +346,46 @@
                                     </div>
                                 </div>
                                 <p class="mb-0 text-secondary small">{{ $review->NoiDung }}</p>
+                                <div class="d-flex gap-2 mt-3">
+                                    @auth
+                                        <form method="POST" action="{{ route('products.reviews.reaction', ['id' => $product->MaSanPham, 'reviewId' => $review->MaDanhGia]) }}">
+                                            @csrf
+                                            <input type="hidden" name="reaction" value="like">
+                                            <button type="submit"
+                                                    class="btn btn-sm {{ $review->MyReaction === 'like' ? 'btn-primary' : 'btn-outline-secondary' }}"
+                                                    aria-pressed="{{ $review->MyReaction === 'like' ? 'true' : 'false' }}">
+                                                <i class="bi bi-hand-thumbs-up me-1" aria-hidden="true"></i>Thích
+                                                <span class="ms-1">{{ $review->LikeCount }}</span>
+                                            </button>
+                                        </form>
+                                        <form method="POST" action="{{ route('products.reviews.reaction', ['id' => $product->MaSanPham, 'reviewId' => $review->MaDanhGia]) }}">
+                                            @csrf
+                                            <input type="hidden" name="reaction" value="dislike">
+                                            <button type="submit"
+                                                    class="btn btn-sm {{ $review->MyReaction === 'dislike' ? 'btn-secondary' : 'btn-outline-secondary' }}"
+                                                    aria-pressed="{{ $review->MyReaction === 'dislike' ? 'true' : 'false' }}">
+                                                <i class="bi bi-hand-thumbs-down me-1" aria-hidden="true"></i>Không thích
+                                                <span class="ms-1">{{ $review->DislikeCount }}</span>
+                                            </button>
+                                        </form>
+                                    @else
+                                        <a href="{{ route('login') }}" class="btn btn-sm btn-outline-secondary">
+                                            <i class="bi bi-hand-thumbs-up me-1" aria-hidden="true"></i>Thích {{ $review->LikeCount }}
+                                        </a>
+                                        <a href="{{ route('login') }}" class="btn btn-sm btn-outline-secondary">
+                                            <i class="bi bi-hand-thumbs-down me-1" aria-hidden="true"></i>Không thích {{ $review->DislikeCount }}
+                                        </a>
+                                    @endauth
+                                </div>
+                                @if ($review->PhanHoiCuaShop)
+                                    <div class="mt-3 ms-2 ms-md-5 p-3 bg-light border-start border-3 border-primary rounded-end">
+                                        <div class="fw-semibold small text-primary">Phản hồi từ cửa hàng</div>
+                                        <p class="mb-1 mt-1 small text-body-secondary" style="white-space:pre-line;">{{ $review->PhanHoiCuaShop }}</p>
+                                        @if ($review->PhanHoiLuc)
+                                            <div class="small text-muted">{{ \Illuminate\Support\Carbon::parse($review->PhanHoiLuc)->diffForHumans() }}</div>
+                                        @endif
+                                    </div>
+                                @endif
                             </div>
                         @endforeach
                     </div>

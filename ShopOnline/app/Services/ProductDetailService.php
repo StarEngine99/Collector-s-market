@@ -12,8 +12,7 @@ class ProductDetailService
 {
     public function __construct(
         private readonly ProductPresentationService $productPresentation
-    ) {
-    }
+    ) {}
 
     /**
      * Lấy dữ liệu chi tiết sản phẩm theo slug.
@@ -73,25 +72,59 @@ class ProductDetailService
             ->limit($relatedLimit)
             ->get();
 
+        $userId = auth()->id();
         $reviews = DB::table('product_reviews')
             ->leftJoin('users', 'users.MaNguoiDung', '=', 'product_reviews.MaNguoiDung')
+            ->leftJoin('user_avatars', 'user_avatars.MaNguoiDung', '=', 'users.MaNguoiDung')
             ->select([
                 'product_reviews.MaDanhGia',
                 'product_reviews.SoSao',
                 'product_reviews.NoiDung',
                 'product_reviews.NgayTao',
+                'product_reviews.PhanHoiCuaShop',
+                'product_reviews.PhanHoiLuc',
+                'users.MaNguoiDung as ReviewUserId',
                 'users.HoTen',
-                'users.Avatar',
+                'user_avatars.MaNguoiDung as HasAvatar',
             ])
             ->where('product_reviews.MaSanPham', $product->MaSanPham)
             ->whereIn('product_reviews.TrangThai', ['published', 'approved'])
             ->orderByDesc('product_reviews.NgayTao')
             ->get();
 
+        $reviewIds = $reviews->pluck('MaDanhGia')->all();
+        $voteCounts = collect();
+        $userVotes = collect();
+        if ($reviewIds !== []) {
+            $voteCounts = DB::table('product_review_votes')
+                ->whereIn('MaDanhGia', $reviewIds)
+                ->select('MaDanhGia')
+                ->selectRaw("SUM(CASE WHEN Loai = 'like' THEN 1 ELSE 0 END) as likes")
+                ->selectRaw("SUM(CASE WHEN Loai = 'dislike' THEN 1 ELSE 0 END) as dislikes")
+                ->groupBy('MaDanhGia')
+                ->get()
+                ->keyBy('MaDanhGia');
+
+            if ($userId !== null) {
+                $userVotes = DB::table('product_review_votes')
+                    ->whereIn('MaDanhGia', $reviewIds)
+                    ->where('MaNguoiDung', $userId)
+                    ->get()
+                    ->keyBy('MaDanhGia');
+            }
+        }
+
+        foreach ($reviews as $review) {
+            $counts = $voteCounts->get($review->MaDanhGia);
+            $userVote = $userVotes->get($review->MaDanhGia);
+            $review->LikeCount = (int) ($counts->likes ?? 0);
+            $review->DislikeCount = (int) ($counts->dislikes ?? 0);
+            $review->MyReaction = $userVote?->Loai;
+        }
+
         $avgRating = $enrichedProduct->DiemDanhGia;
         $reviewsCount = $enrichedProduct->SoDanhGia;
 
-        $userId = auth()->id();
         $isFavorited = false;
         if ($userId) {
             $isFavorited = DB::table('wishlists')

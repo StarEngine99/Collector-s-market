@@ -27,9 +27,23 @@
                             <td>
                                 <div class="fw-semibold">{{ $review->TenSanPham }}</div>
                                 <div class="small text-muted">SKU: {{ $review->MaSKU }}</div>
+                                <a href="{{ route('products.show', $review->DuongDan) }}#review-{{ $review->MaDanhGia }}"
+                                   class="small"
+                                   target="_blank"
+                                   rel="noopener">
+                                    Mở đánh giá
+                                </a>
                             </td>
                             <td>
-                                <div>{{ $review->HoTen ?? 'Tài khoản đã xóa' }}</div>
+                                <div class="d-flex align-items-center gap-2">
+                                    @if ($review->ReviewUserId && $review->HasAvatar)
+                                        <img src="{{ route('user-avatars.show', $review->ReviewUserId) }}"
+                                             alt=""
+                                             class="rounded-circle flex-shrink-0"
+                                             style="width:32px;height:32px;object-fit:cover;">
+                                    @endif
+                                    <span>{{ $review->HoTen ?? 'Tài khoản đã xóa' }}</span>
+                                </div>
                                 @if ($review->Email)
                                     <div class="small text-muted">{{ $review->Email }}</div>
                                 @endif
@@ -40,7 +54,22 @@
                                 @endfor
                                 <span class="visually-hidden">{{ $review->SoSao }} trên 5 sao</span>
                             </td>
-                            <td class="small" style="min-width: 240px; white-space: pre-line;">{{ $review->NoiDung }}</td>
+                            <td class="small" style="min-width: 260px;">
+                                <div style="white-space: pre-line;">{{ $review->NoiDung }}</div>
+                                <form method="POST" action="{{ route('admin.reviews.reply', $review->MaDanhGia) }}" class="mt-2">
+                                    @csrf
+                                    @method('PATCH')
+                                    <textarea name="reply"
+                                              class="form-control form-control-sm"
+                                              rows="2"
+                                              maxlength="2000"
+                                              placeholder="Phản hồi công khai của cửa hàng"
+                                              required>{{ old('reply', $review->PhanHoiCuaShop) }}</textarea>
+                                    <button type="submit" class="btn btn-sm btn-outline-primary mt-1">
+                                        {{ $review->PhanHoiCuaShop ? 'Cập nhật phản hồi' : 'Trả lời đánh giá' }}
+                                    </button>
+                                </form>
+                            </td>
                             <td>
                                 @if ($review->TrangThai === 'published')
                                     <span class="badge bg-success">Đã đăng</span>

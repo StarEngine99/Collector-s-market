@@ -4,8 +4,10 @@ use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\ProductImageController;
+use App\Http\Controllers\ProductReviewReactionController;
 use App\Http\Controllers\ProductSearchController;
 use App\Http\Controllers\StaticPageController;
+use App\Http\Controllers\UserAvatarController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -30,6 +32,9 @@ Route::get('/san-pham/{slug}', [ProductController::class, 'show'])
 Route::get('/product-images/{id}', [ProductImageController::class, 'show'])
     ->whereNumber('id')
     ->name('product-images.show');
+Route::get('/anh-dai-dien/{userId}', [UserAvatarController::class, 'show'])
+    ->whereNumber('userId')
+    ->name('user-avatars.show');
 Route::get('/tim-kiem', [ProductSearchController::class, 'index'])
     ->name('products.search');
 Route::post('/tim-kiem-bang-anh', [\App\Http\Controllers\ImageSearchController::class, 'search'])
@@ -40,6 +45,11 @@ Route::post('/san-pham/{id}/yeu-thich', [\App\Http\Controllers\WishlistControlle
 Route::post('/san-pham/{id}/danh-gia', [\App\Http\Controllers\ProductReviewController::class, 'store'])
     ->whereNumber('id')
     ->name('products.reviews.store');
+Route::post('/san-pham/{id}/danh-gia/{reviewId}/reaction', [ProductReviewReactionController::class, 'store'])
+    ->middleware('auth')
+    ->whereNumber('id')
+    ->whereNumber('reviewId')
+    ->name('products.reviews.reaction');
 
 Route::get('/gioi-thieu', [StaticPageController::class, 'about'])->name('pages.about');
 Route::get('/chinh-sach-doi-tra', [StaticPageController::class, 'returnPolicy'])->name('pages.policy.return');

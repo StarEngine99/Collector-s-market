@@ -3,6 +3,8 @@
 @section('title', 'Tài khoản cá nhân | Collector\'s Market')
 
 @section('content')
+    @php($avatarUrl = $avatarUrl ?? null)
+
 <div class="container py-5">
     <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3">
         <div>
@@ -48,13 +50,24 @@
                         <div class="d-flex align-items-center gap-3 mb-4">
                             <div id="accountAvatar"
                                  class="rounded-circle d-flex align-items-center justify-content-center fw-bold text-white flex-shrink-0"
+                                 data-avatar-persisted="{{ $avatarUrl ? 'true' : 'false' }}"
                                  style="width:88px;height:88px;background:linear-gradient(135deg,#5368e8,#7c3aed);font-size:28px;overflow:hidden;">
-                                {{ mb_strtoupper(mb_substr($user->HoTen, 0, 1)) }}
+                                @if ($avatarUrl)
+                                    <img src="{{ $avatarUrl }}" alt="Avatar của {{ $user->HoTen }}" style="width:100%;height:100%;object-fit:cover;">
+                                @else
+                                    {{ mb_strtoupper(mb_substr($user->HoTen, 0, 1)) }}
+                                @endif
                             </div>
-                            <label for="avatarInput" class="btn btn-sm btn-outline-secondary mb-0">
-                                <i class="bi bi-camera me-1"></i>Đổi avatar
-                            </label>
-                            <input id="avatarInput" type="file" accept="image/*" class="d-none">
+                            <div>
+                                <form id="avatarUploadForm" method="POST" action="{{ route('account.avatar.update') }}" enctype="multipart/form-data">
+                                    @csrf
+                                    <label for="avatarInput" class="btn btn-sm btn-outline-secondary mb-0">
+                                        <i class="bi bi-camera me-1"></i>Đổi avatar
+                                    </label>
+                                    <input id="avatarInput" name="avatar" type="file" accept="image/jpeg,image/png,image/webp" class="d-none">
+                                </form>
+                                <div id="avatarStatus" class="small text-muted mt-1" role="status" aria-live="polite"></div>
+                            </div>
                         </div>
                         <div class="mb-2"><span class="text-muted small d-block">Tên</span><strong>{{ $user->HoTen }}</strong></div>
                         <div class="mb-2"><span class="text-muted small d-block">Số điện thoại</span><strong>{{ $user->SoDienThoai ?: 'Chưa cập nhật' }}</strong></div>
@@ -472,20 +485,83 @@ document.addEventListener('DOMContentLoaded', function () {
 
     const avatarInput = document.getElementById('avatarInput');
     const avatar = document.getElementById('accountAvatar');
-    if (avatarInput && avatar) {
-        const savedAvatar = localStorage.getItem('shopAvatar');
-        if (savedAvatar) {
-            avatar.innerHTML = '<img src="' + savedAvatar + '" alt="Avatar" style="width:100%;height:100%;object-fit:cover;">';
+    const avatarForm = document.getElementById('avatarUploadForm');
+    const avatarStatus = document.getElementById('avatarStatus');
+
+    if (avatarInput && avatar && avatarForm && avatarStatus) {
+        function renderAvatar(src) {
+            const image = document.createElement('img');
+            image.src = src;
+            image.alt = 'Avatar';
+            image.style.width = '100%';
+            image.style.height = '100%';
+            image.style.objectFit = 'cover';
+            avatar.replaceChildren(image);
         }
+
+        async function saveAvatar(file) {
+            const formData = new FormData();
+            formData.append('avatar', file);
+            const response = await fetch(avatarForm.action, {
+                method: 'POST',
+                headers: {
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content
+                },
+                body: formData
+            });
+            const result = await response.json();
+            if (!response.ok) {
+                throw new Error(result.errors?.avatar?.[0] || result.message || 'Không thể lưu avatar.');
+            }
+
+            localStorage.removeItem('shopAvatar');
+            renderAvatar(result.url + '?v=' + Date.now());
+        }
+
+        const savedAvatar = localStorage.getItem('shopAvatar');
+        if (savedAvatar && avatar.dataset.avatarPersisted !== 'true') {
+            renderAvatar(savedAvatar);
+            fetch(savedAvatar)
+                .then((response) => response.blob())
+                .then((blob) => {
+                    const extensions = {
+                        'image/jpeg': 'jpg',
+                        'image/png': 'png',
+                        'image/webp': 'webp'
+                    };
+                    const extension = extensions[blob.type];
+                    if (!extension) throw new Error('Avatar cũ cần được tải lên lại dưới dạng JPG, PNG hoặc WebP.');
+                    return saveAvatar(new File([blob], 'avatar.' + extension, { type: blob.type }));
+                })
+                .then(() => {
+                    avatar.dataset.avatarPersisted = 'true';
+                    avatarStatus.textContent = 'Đã đồng bộ avatar vào tài khoản.';
+                })
+                .catch((error) => {
+                    avatarStatus.textContent = error.message;
+                });
+        } else if (avatar.dataset.avatarPersisted === 'true') {
+            localStorage.removeItem('shopAvatar');
+        }
+
         avatarInput.addEventListener('change', function () {
             const file = this.files[0];
             if (!file) return;
             const reader = new FileReader();
             reader.onload = function () {
-                localStorage.setItem('shopAvatar', reader.result);
-                avatar.innerHTML = '<img src="' + reader.result + '" alt="Avatar" style="width:100%;height:100%;object-fit:cover;">';
+                renderAvatar(reader.result);
             };
             reader.readAsDataURL(file);
+            avatarStatus.textContent = 'Đang lưu avatar...';
+            saveAvatar(file)
+                .then(() => {
+                    avatar.dataset.avatarPersisted = 'true';
+                    avatarStatus.textContent = 'Đã cập nhật avatar.';
+                })
+                .catch((error) => {
+                    avatarStatus.textContent = error.message;
+                });
         });
     }
 });

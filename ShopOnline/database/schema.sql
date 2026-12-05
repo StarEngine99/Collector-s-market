@@ -25,6 +25,15 @@ CREATE TABLE users (
     CONSTRAINT users_status_check CHECK (TrangThai IN ('active', 'locked'))
 ) ENGINE=InnoDB;
 
+CREATE TABLE user_avatars (
+    MaNguoiDung BIGINT UNSIGNED NOT NULL,
+    DuLieuAnh MEDIUMBLOB NOT NULL,
+    LoaiNoiDung VARCHAR(100) NOT NULL,
+    NgayCapNhat TIMESTAMP NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (MaNguoiDung),
+    CONSTRAINT user_avatars_user_fk FOREIGN KEY (MaNguoiDung) REFERENCES users (MaNguoiDung) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
 CREATE TABLE roles (
     MaVaiTro BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
     TenVaiTro VARCHAR(80) NOT NULL,
@@ -264,6 +273,8 @@ CREATE TABLE product_reviews (
     MaDonHang BIGINT UNSIGNED NULL,
     SoSao TINYINT UNSIGNED NOT NULL,
     NoiDung TEXT NULL,
+    PhanHoiCuaShop TEXT NULL,
+    PhanHoiLuc TIMESTAMP NULL,
     TrangThai VARCHAR(20) NOT NULL DEFAULT 'pending',
     NgayTao TIMESTAMP NULL DEFAULT CURRENT_TIMESTAMP,
     NgayCapNhat TIMESTAMP NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
@@ -275,6 +286,18 @@ CREATE TABLE product_reviews (
     CONSTRAINT product_reviews_order_fk FOREIGN KEY (MaDonHang) REFERENCES orders (MaDonHang) ON DELETE SET NULL,
     CONSTRAINT product_reviews_rating_check CHECK (SoSao BETWEEN 1 AND 5),
     CONSTRAINT product_reviews_status_check CHECK (TrangThai IN ('pending', 'published', 'rejected'))
+) ENGINE=InnoDB;
+
+CREATE TABLE product_review_votes (
+    MaDanhGia BIGINT UNSIGNED NOT NULL,
+    MaNguoiDung BIGINT UNSIGNED NOT NULL,
+    Loai VARCHAR(10) NOT NULL,
+    NgayTao TIMESTAMP NULL DEFAULT CURRENT_TIMESTAMP,
+    NgayCapNhat TIMESTAMP NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    UNIQUE KEY product_review_votes_review_user_unique (MaDanhGia, MaNguoiDung),
+    CONSTRAINT product_review_votes_review_fk FOREIGN KEY (MaDanhGia) REFERENCES product_reviews (MaDanhGia) ON DELETE CASCADE,
+    CONSTRAINT product_review_votes_user_fk FOREIGN KEY (MaNguoiDung) REFERENCES users (MaNguoiDung) ON DELETE CASCADE,
+    CONSTRAINT product_review_votes_type_check CHECK (Loai IN ('like', 'dislike'))
 ) ENGINE=InnoDB;
 
 CREATE TABLE order_items (

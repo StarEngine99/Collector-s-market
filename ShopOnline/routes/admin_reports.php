@@ -19,6 +19,9 @@ Route::middleware(['auth', 'can:users.manage'])
     ->group(function (): void {
         Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
         Route::get('/danh-gia', [ReviewController::class, 'index'])->name('reviews.index');
+        Route::patch('/danh-gia/{reviewId}/phan-hoi', [ReviewController::class, 'reply'])
+            ->whereNumber('reviewId')
+            ->name('reviews.reply');
         Route::patch('/danh-gia/{reviewId}/hien-thi', [ReviewController::class, 'toggleVisibility'])
             ->whereNumber('reviewId')
             ->name('reviews.visibility');

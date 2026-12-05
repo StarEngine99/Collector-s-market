@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AccountController;
 use App\Http\Controllers\AccountAddressController;
+use App\Http\Controllers\UserAvatarController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -16,6 +17,7 @@ Route::middleware('auth')
     ->name('account.')
     ->group(function (): void {
         Route::get('/', [AccountController::class, 'index'])->name('index');
+        Route::post('/avatar', [UserAvatarController::class, 'update'])->name('avatar.update');
         Route::put('/thong-tin', [AccountController::class, 'updateProfile'])->name('profile.update');
         Route::put('/doi-mat-khau', [AccountController::class, 'changePassword'])->name('password.update');
         Route::post('/dia-chi', [AccountAddressController::class, 'store'])->name('addresses.store');

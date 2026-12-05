@@ -15,6 +15,7 @@ class DeletedProductHistoryTest extends TestCase
                 'Email' => 'customer@example.com',
                 'SoDienThoai' => '',
             ],
+            'avatarUrl' => null,
             'addresses' => collect(),
             'recentOrders' => collect(),
             'favoriteProducts' => collect(),
@@ -39,7 +40,7 @@ class DeletedProductHistoryTest extends TestCase
             ->assertSee('Đã mua 1')
             ->assertSee('Sản phẩm đã ngừng kinh doanh')
             ->assertDontSee(route('products.show', 'dark-magician'), false)
-            ->assertDontSee('src="' . asset('product-images/123') . '"', false);
+            ->assertDontSee('src="'.asset('product-images/123').'"', false);
     }
 
     public function test_available_purchased_product_keeps_its_detail_link(): void
@@ -50,6 +51,7 @@ class DeletedProductHistoryTest extends TestCase
                 'Email' => 'customer@example.com',
                 'SoDienThoai' => '',
             ],
+            'avatarUrl' => null,
             'addresses' => collect(),
             'recentOrders' => collect(),
             'favoriteProducts' => collect(),

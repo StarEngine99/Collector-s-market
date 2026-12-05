@@ -24,8 +24,7 @@ class AccountController extends Controller
         private readonly AccountAddressService $addressService,
         private readonly AccountService $accountService,
         private readonly OrderManagementService $orderManagementService
-    ) {
-    }
+    ) {}
 
     /**
      * Trang tổng quan tài khoản cá nhân (thông tin hồ sơ, đổi mật khẩu & đơn hàng gần nhất).
@@ -37,6 +36,11 @@ class AccountController extends Controller
 
         $recentOrders = $this->accountService->paginateCustomerOrders((int) $user->getKey(), null, 5);
         $userId = (int) $user->getKey();
+        $avatarUrl = DB::table('user_avatars')
+            ->where('MaNguoiDung', $userId)
+            ->exists()
+                ? route('user-avatars.show', $userId)
+                : null;
 
         $favoriteProducts = DB::table('wishlists')
             ->join('products', 'products.MaSanPham', '=', 'wishlists.MaSanPham')
@@ -109,6 +113,7 @@ class AccountController extends Controller
 
         return view('account.index', [
             'user' => $user,
+            'avatarUrl' => $avatarUrl,
             'addresses' => $this->addressService->listForUser((int) $user->getKey()),
             'recentOrders' => $recentOrders,
             'favoriteProducts' => $favoriteProducts,
@@ -237,4 +242,3 @@ class AccountController extends Controller
         return back()->with('success', $result['message']);
     }
 }
-
