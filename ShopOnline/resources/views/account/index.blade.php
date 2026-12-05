@@ -424,7 +424,7 @@
                                     {{ number_format($order->TongThanhToan, 0, ',', '.') }} đ
                                 </td>
                                 <td class="text-center">
-                                    <span class="badge bg-{{ \App\Support\OrderStatus::badgeClass($order->TrangThai) }}">
+                                    <span class="badge {{ \App\Support\OrderStatus::badgeClass($order->TrangThai) }}">
                                         {{ \App\Support\OrderStatus::label($order->TrangThai) }}
                                     </span>
                                 </td>

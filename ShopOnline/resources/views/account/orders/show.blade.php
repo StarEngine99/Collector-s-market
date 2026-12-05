@@ -42,7 +42,7 @@
         <div class="card-body p-4">
             <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
                 <h2 class="h6 fw-bold mb-0">Trạng thái đơn hàng</h2>
-                <span class="badge bg-{{ \App\Support\OrderStatus::badgeClass($order->TrangThai) }} fs-6">
+                <span class="badge {{ \App\Support\OrderStatus::badgeClass($order->TrangThai) }} fs-6">
                     {{ \App\Support\OrderStatus::label($order->TrangThai) }}
                 </span>
             </div>
