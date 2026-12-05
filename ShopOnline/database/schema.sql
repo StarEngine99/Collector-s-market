@@ -303,7 +303,7 @@ CREATE TABLE coupon_redemptions (
     TienGiam DECIMAL(12,2) NOT NULL,
     SuDungLuc TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (MaLuotSuDung),
-    UNIQUE KEY coupon_redemptions_order_unique (MaDonHang),
+    UNIQUE KEY coupon_redemptions_order_coupon_unique (MaDonHang, MaPhieuGiamGia),
     KEY coupon_redemptions_user_coupon_index (MaNguoiDung, MaPhieuGiamGia),
     CONSTRAINT coupon_redemptions_coupon_fk FOREIGN KEY (MaPhieuGiamGia) REFERENCES coupons (MaPhieuGiamGia) ON DELETE RESTRICT,
     CONSTRAINT coupon_redemptions_user_fk FOREIGN KEY (MaNguoiDung) REFERENCES users (MaNguoiDung) ON DELETE SET NULL,

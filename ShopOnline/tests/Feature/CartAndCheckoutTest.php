@@ -15,6 +15,7 @@ use Tests\TestCase;
 class CartAndCheckoutTest extends TestCase
 {
     private int $categoryId;
+
     private int $productId;
 
     protected function setUp(): void
@@ -26,7 +27,7 @@ class CartAndCheckoutTest extends TestCase
             ? (int) $category->MaDanhMuc
             : (int) DB::table('categories')->insertGetId([
                 'TenDanhMuc' => 'Mô hình A5',
-                'DuongDan' => 'mo-hinh-a5-' . uniqid(),
+                'DuongDan' => 'mo-hinh-a5-'.uniqid(),
                 'TrangThai' => 'active',
                 'NgayTao' => Carbon::now(),
                 'NgayCapNhat' => Carbon::now(),
@@ -34,9 +35,9 @@ class CartAndCheckoutTest extends TestCase
 
         $this->productId = (int) DB::table('products')->insertGetId([
             'MaDanhMuc' => $this->categoryId,
-            'MaSKU' => 'SKU-A5-' . strtoupper(substr(uniqid(), -5)),
+            'MaSKU' => 'SKU-A5-'.strtoupper(substr(uniqid(), -5)),
             'TenSanPham' => 'Mô hình One Piece Luffy Gear 5',
-            'DuongDan' => 'mo-hinh-luffy-gear-5-' . uniqid(),
+            'DuongDan' => 'mo-hinh-luffy-gear-5-'.uniqid(),
             'Gia' => 1000000,
             'SoLuongTon' => 5,
             'TrangThai' => 'active',
@@ -78,7 +79,7 @@ class CartAndCheckoutTest extends TestCase
         ]);
 
         // 2. Tạo mã giảm giá giảm cố định 100.000đ cho đơn từ 1.500.000đ
-        $couponCode = 'GIAM100K_' . strtoupper(substr(uniqid(), -4));
+        $couponCode = 'GIAM100K_'.strtoupper(substr(uniqid(), -4));
         $couponId = (int) DB::table('coupons')->insertGetId([
             'MaUuDai' => $couponCode,
             'LoaiGiamGia' => 'fixed',
@@ -97,7 +98,7 @@ class CartAndCheckoutTest extends TestCase
         // 3. Tạo khách hàng và đăng nhập
         $userId = (int) DB::table('users')->insertGetId([
             'HoTen' => 'Khách Mua Hàng A5',
-            'Email' => 'khacha5_' . uniqid() . '@example.com',
+            'Email' => 'khacha5_'.uniqid().'@example.com',
             'SoDienThoai' => '0911222333',
             'MatKhau' => Hash::make('Password123'),
             'TrangThai' => 'active',
@@ -174,11 +175,101 @@ class CartAndCheckoutTest extends TestCase
             ->get(route('checkout.success', ['orderNumber' => $order->SoDonHang]));
         $successPage->assertOk()
             ->assertSee('Quét mã QR để thanh toán')
-            ->assertSee('amount=1730000&amp;addInfo=CM%20' . $order->SoDonHang, false)
-            ->assertSee('Mã QR thanh toán đơn hàng ' . $order->SoDonHang);
+            ->assertSee('amount=1730000&amp;addInfo=CM%20'.$order->SoDonHang, false)
+            ->assertSee('Mã QR thanh toán đơn hàng '.$order->SoDonHang);
 
         // Kiểm tra mã giảm giá đã tăng lượt dùng và ghi coupon_redemptions
         $couponAfter = DB::table('coupons')->where('MaPhieuGiamGia', $couponId)->first();
         $this->assertSame(1, (int) $couponAfter->SoLanDaSuDung);
+    }
+
+    public function test_checkout_accepts_product_and_shipping_coupons_on_the_same_order(): void
+    {
+        $now = Carbon::now();
+        $productCouponId = (int) DB::table('coupons')->insertGetId([
+            'MaUuDai' => 'PRODUCT_'.strtoupper(substr(uniqid(), -5)),
+            'LoaiPhieu' => 'san_pham',
+            'LoaiGiamGia' => 'fixed',
+            'GiaTriGiam' => 100000,
+            'DonHangToiThieu' => 0,
+            'SoLanSuDungToiDa' => 10,
+            'SoLanSuDungToiDaMoiNguoi' => 1,
+            'SoLanDaSuDung' => 0,
+            'BatDauLuc' => $now->copy()->subHour(),
+            'KetThucLuc' => $now->copy()->addDay(),
+            'TrangThai' => 'active',
+            'NgayTao' => $now,
+            'NgayCapNhat' => $now,
+        ]);
+        $shippingCouponId = (int) DB::table('coupons')->insertGetId([
+            'MaUuDai' => 'SHIPPING_'.strtoupper(substr(uniqid(), -5)),
+            'LoaiPhieu' => 'van_chuyen',
+            'LoaiGiamGia' => 'fixed',
+            'GiaTriGiam' => 30000,
+            'DonHangToiThieu' => 0,
+            'SoLanSuDungToiDa' => 10,
+            'SoLanSuDungToiDaMoiNguoi' => 1,
+            'SoLanDaSuDung' => 0,
+            'BatDauLuc' => $now->copy()->subHour(),
+            'KetThucLuc' => $now->copy()->addDay(),
+            'TrangThai' => 'active',
+            'NgayTao' => $now,
+            'NgayCapNhat' => $now,
+        ]);
+        $userId = (int) DB::table('users')->insertGetId([
+            'HoTen' => 'Khách có hai mã giảm giá',
+            'Email' => 'coupon_checkout_'.uniqid().'@example.com',
+            'SoDienThoai' => '0911222334',
+            'MatKhau' => Hash::make('Password123'),
+            'TrangThai' => 'active',
+            'NgayTao' => $now,
+            'NgayCapNhat' => $now,
+        ]);
+        $user = User::query()->findOrFail($userId);
+
+        $this->actingAs($user)->post(route('cart.add'), [
+            'MaSanPham' => $this->productId,
+            'SoLuong' => 1,
+        ])->assertRedirect(route('cart.index'));
+
+        $this->actingAs($user)->post(route('cart.coupon.apply'), [
+            'MaUuDai' => DB::table('coupons')->where('MaPhieuGiamGia', $productCouponId)->value('MaUuDai'),
+            'LoaiPhieu' => 'san_pham',
+        ])->assertRedirect(route('cart.index'));
+
+        $this->actingAs($user)->post(route('cart.coupon.apply'), [
+            'MaUuDai' => DB::table('coupons')->where('MaPhieuGiamGia', $shippingCouponId)->value('MaUuDai'),
+            'LoaiPhieu' => 'van_chuyen',
+        ])->assertRedirect(route('cart.index'));
+
+        $response = $this->actingAs($user)->post(route('checkout.store'), [
+            'TenNguoiNhan' => 'Khách có hai mã giảm giá',
+            'SoDienThoaiNguoiNhan' => '0911222334',
+            'TinhThanh' => 'Đồng Tháp',
+            'QuanHuyen' => 'TP. Cao Lãnh',
+            'PhuongXa' => 'Phường 6',
+            'DiaChiChiTiet' => 'Địa chỉ kiểm thử',
+            'PhuongThuc' => 'cod',
+        ]);
+
+        $order = DB::table('orders')->where('MaNguoiDung', $userId)->latest('MaDonHang')->first();
+        $this->assertNotNull($order);
+        $response->assertRedirect(route('checkout.success', ['orderNumber' => $order->SoDonHang]));
+        $this->assertSame(900000.0, (float) $order->TongTien);
+
+        $redemptions = DB::table('coupon_redemptions')
+            ->where('MaDonHang', $order->MaDonHang)
+            ->orderBy('MaPhieuGiamGia')
+            ->get();
+
+        $this->assertCount(2, $redemptions);
+        $this->assertSame(
+            [$productCouponId, $shippingCouponId],
+            $redemptions->pluck('MaPhieuGiamGia')->map(static fn ($id): int => (int) $id)->all()
+        );
+        $this->assertSame(
+            [100000.0, 30000.0],
+            $redemptions->pluck('TienGiam')->map(static fn ($amount): float => (float) $amount)->all()
+        );
     }
 }
