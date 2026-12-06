@@ -87,6 +87,26 @@ Mở `/admin` để xem dashboard tổng quan. Các mục quản trị khác tro
 
 Không chạy schema hoặc seeder trên CSDL đã có dữ liệu: schema không được thiết kế để import lặp, còn seeder cập nhật các tài khoản demo.
 
+### Kết nối WordPress để hiển thị sản phẩm ShopOnline
+
+Laravel cung cấp API chỉ đọc sản phẩm công khai tại:
+
+```text
+GET https://web-production-33a7ad39.up.railway.app/api/v1/products
+```
+
+Tham số tùy chọn: `page` (mặc định `1`), `per_page` (mặc định `12`, tối đa `50`), `q` (tìm theo tên) và `sort` (`newest`, `price_asc` hoặc `price_desc`). API chỉ trả về sản phẩm đang hoạt động thuộc danh mục đang hoạt động; không trả về tồn kho, SKU, sản phẩm nháp/ẩn hoặc đã xóa.
+
+Ví dụ kiểm tra:
+
+```powershell
+curl.exe "https://web-production-33a7ad39.up.railway.app/api/v1/products?per_page=8&sort=newest"
+```
+
+Plugin shortcode mẫu nằm trong [`wordpress-plugin/shoponline-products.php`](wordpress-plugin/shoponline-products.php). Cài plugin trên WordPress có hỗ trợ plugin, rồi thêm shortcode `[shoponline_products]` vào trang muốn hiển thị sản phẩm; có thể giới hạn số sản phẩm bằng `[shoponline_products limit="8"]`. Plugin lấy dữ liệu từ Laravel bằng yêu cầu máy chủ WordPress, nên không cần bật CORS.
+
+Nếu dùng WordPress.com gói miễn phí, kiểm tra trước xem tài khoản có cho cài plugin tùy chỉnh không. Nếu không, cần dùng WordPress tự host trên hosting cho phép cài plugin hoặc gói WordPress hỗ trợ plugin. Sau khi deploy Laravel, thử URL API trước; nếu tên miền Railway thay đổi, cập nhật URL API trong file plugin.
+
 ### Tài khoản mẫu (`Tv3DemoSeeder`)
 
 | Vai trò | Email đăng nhập | Mật khẩu | Trạng thái | Ghi chú |
@@ -106,6 +126,7 @@ Không chạy schema hoặc seeder trên CSDL đã có dữ liệu: schema khôn
 ### Chạy kiểm thử tự động
 
 ```bash
+vendor/bin/phpunit tests/Feature/PublicProductsApiTest.php
 php artisan test --filter=AuthTest
 php artisan test --filter=PromotionAndCouponAdminTest
 php artisan test --filter=CartAndCheckoutTest
