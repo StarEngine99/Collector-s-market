@@ -107,6 +107,12 @@ Plugin shortcode mẫu nằm trong [`wordpress-plugin/shoponline-products.php`](
 
 Nếu dùng WordPress.com gói miễn phí, kiểm tra trước xem tài khoản có cho cài plugin tùy chỉnh không. Nếu không, cần dùng WordPress tự host trên hosting cho phép cài plugin hoặc gói WordPress hỗ trợ plugin. Sau khi deploy Laravel, thử URL API trước; nếu tên miền Railway thay đổi, cập nhật URL API trong file plugin.
 
+### Mini game Flappy Bird nhận phiếu giảm giá
+
+Trên các trang cửa hàng, khách đăng nhập có thể mở nút Flappy Bird ở góc phải bên dưới. Mỗi cặp cột được máy chủ ghi nhận cộng 0,5% giảm giá; tối đa 60%. Mỗi tài khoản chỉ bắt đầu được một lượt. Khi kết thúc sau ít nhất một cặp cột, hệ thống tạo mã riêng, lưu vào ví tài khoản và cho dùng một lần đến hết ngày nhận; tài khoản khác không thể đổi mã đó.
+
+Lượt chơi, số cột đã vượt và quyền sở hữu phiếu được kiểm tra/lưu phía Laravel, không lấy điểm hoặc phần trăm giảm giá do trình duyệt tự gửi. Cấu trúc lưu trữ được thêm bằng migration `database/migrations/2026_12_07_000001_create_flappy_game_rewards_tables.php`; khi deploy, đảm bảo tiến trình triển khai có chạy `php artisan migrate --force`.
+
 ### Tài khoản mẫu (`Tv3DemoSeeder`)
 
 | Vai trò | Email đăng nhập | Mật khẩu | Trạng thái | Ghi chú |

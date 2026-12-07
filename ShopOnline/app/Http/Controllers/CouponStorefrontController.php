@@ -1,4 +1,5 @@
 <?php
+// Hiển thị và xử lý thao tác lưu mã giảm giá của khách hàng.
 
 namespace App\Http\Controllers;
 
@@ -7,6 +8,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\View\View;
 
 class CouponStorefrontController extends Controller
@@ -17,13 +19,26 @@ class CouponStorefrontController extends Controller
     public function index(Request $request): View
     {
         // "Ngừng kích hoạt" mới bị ẩn. Còn thời gian sẽ do mã tự kiểm tra khi áp dụng.
-        $coupons = DB::table('coupons')
-            ->where('TrangThai', 'active')
+        $userId = $request->user()?->getKey();
+        $couponQuery = DB::table('coupons')->where('TrangThai', 'active');
+
+        if (Schema::hasTable('flappy_game_rewards')) {
+            $couponQuery->whereNotExists(function ($query) use ($userId): void {
+                $query->selectRaw('1')
+                    ->from('flappy_game_rewards')
+                    ->whereColumn('flappy_game_rewards.MaPhieuGiamGia', 'coupons.MaPhieuGiamGia');
+
+                if ($userId !== null) {
+                    $query->where('flappy_game_rewards.MaNguoiDung', '<>', $userId);
+                }
+            });
+        }
+
+        $coupons = $couponQuery
             ->orderByDesc('GiaTriGiam')
             ->orderByDesc('MaPhieuGiamGia')
             ->get();
 
-        $userId = $request->user()?->getKey();
         $savedCouponIds = [];
         if ($userId) {
             $savedCouponIds = DB::table('user_coupons')
@@ -57,6 +72,20 @@ class CouponStorefrontController extends Controller
                 return response()->json(['success' => false, 'message' => 'Phiếu giảm giá không tồn tại.'], 404);
             }
             return back()->with('error', 'Phiếu giảm giá không tồn tại.');
+        }
+
+        if (Schema::hasTable('flappy_game_rewards')) {
+            $gameReward = DB::table('flappy_game_rewards')
+                ->where('MaPhieuGiamGia', $id)
+                ->first();
+
+            if ($gameReward !== null && (int) $gameReward->MaNguoiDung !== (int) $user->getKey()) {
+                if ($request->wantsJson()) {
+                    return response()->json(['success' => false, 'message' => 'Phiếu giảm giá không tồn tại.'], 404);
+                }
+
+                return back()->with('error', 'Phiếu giảm giá không tồn tại.');
+            }
         }
 
         DB::table('user_coupons')->updateOrInsert([

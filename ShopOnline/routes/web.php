@@ -1,11 +1,8 @@
 <?php
+// File tổng, nạp các file định tuyến website theo từng phân hệ.
 
-/*
-|--------------------------------------------------------------------------
-| Web Routes
-|--------------------------------------------------------------------------
-| Nạp các file định tuyến theo phân hệ của các thành viên trong nhóm.
-*/
+use App\Http\Controllers\FlappyGameController;
+use Illuminate\Support\Facades\Route;
 
 require __DIR__ . '/storefront.php';
 require __DIR__ . '/admin_products.php';
@@ -17,3 +14,13 @@ require __DIR__ . '/cart_checkout.php';
 require __DIR__ . '/admin_orders.php';
 require __DIR__ . '/account.php';
 require __DIR__ . '/admin_customers.php';
+
+Route::middleware(['auth', 'throttle:180,1'])
+    ->prefix('mini-game/flappy')
+    ->name('mini-game.flappy.')
+    ->group(function (): void {
+        Route::get('/status', [FlappyGameController::class, 'status'])->name('status');
+        Route::post('/start', [FlappyGameController::class, 'start'])->name('start');
+        Route::post('/pass', [FlappyGameController::class, 'passGate'])->name('pass');
+        Route::post('/finish', [FlappyGameController::class, 'finish'])->name('finish');
+    });

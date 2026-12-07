@@ -1,0 +1,128 @@
+/* Giao diện mini game Flappy Bird nổi ở góc phải dưới trang cửa hàng. */
+
+.flappy-game-toggle {
+    position: fixed;
+    right: 1.25rem;
+    bottom: 5.25rem;
+    z-index: 1041;
+    padding: .7rem 1rem;
+    border: 0;
+    border-radius: 999px;
+    background: #f0a52b;
+    box-shadow: 0 .4rem 1.25rem rgba(120, 78, 8, .3);
+    color: #172033;
+    cursor: pointer;
+    font-weight: 800;
+}
+
+.flappy-game-toggle:hover {
+    background: #ffc14d;
+}
+
+.flappy-game-panel {
+    position: fixed;
+    right: 1.25rem;
+    bottom: 9.5rem;
+    z-index: 1041;
+    width: min(390px, calc(100vw - 24px));
+    padding: 1rem;
+    border: 1px solid rgba(15, 23, 42, .12);
+    border-radius: 1rem;
+    background: #fff;
+    box-shadow: 0 .8rem 2.5rem rgba(15, 23, 42, .25);
+    max-height: calc(100vh - 8rem);
+    overflow-y: auto;
+}
+
+.flappy-game-panel[hidden] {
+    display: none;
+}
+
+.flappy-game-heading,
+.flappy-game-score,
+.flappy-game-actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .75rem;
+}
+
+.flappy-game-heading h2 {
+    margin: 0;
+    font-size: 1.15rem;
+    font-weight: 800;
+}
+
+.flappy-game-heading p,
+.flappy-game-note {
+    margin: .25rem 0 0;
+    color: #64748b;
+    font-size: .78rem;
+}
+
+.flappy-game-close {
+    align-self: flex-start;
+    border: 0;
+    background: transparent;
+    color: #475569;
+    cursor: pointer;
+    font-size: 1.6rem;
+    line-height: 1;
+}
+
+.flappy-game-score {
+    margin: .75rem 0;
+    color: #334155;
+    font-size: .9rem;
+}
+
+.flappy-game-canvas {
+    display: block;
+    width: 100%;
+    height: auto;
+    max-height: 42vh;
+    border: 1px solid #d5eaf4;
+    border-radius: .75rem;
+    touch-action: manipulation;
+}
+
+.flappy-game-canvas.is-finished {
+    opacity: .7;
+}
+
+.flappy-game-message {
+    min-height: 2.5rem;
+    margin: .75rem 0;
+    color: #334155;
+    font-size: .9rem;
+}
+
+.flappy-game-message code {
+    display: inline-block;
+    margin: .35rem 0;
+    padding: .25rem .45rem;
+    border-radius: .35rem;
+    background: #eff6ff;
+    color: #1d4ed8;
+    font-weight: 800;
+}
+
+.flappy-game-actions {
+    justify-content: flex-start;
+}
+
+@media (max-width: 575.98px) {
+    .flappy-game-toggle {
+        right: .75rem;
+        bottom: 5rem;
+    }
+
+    .flappy-game-panel {
+        right: .75rem;
+        bottom: 9rem;
+    }
+
+    .flappy-game-canvas {
+        max-height: 36vh;
+    }
+}

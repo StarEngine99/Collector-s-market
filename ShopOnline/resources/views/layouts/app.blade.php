@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+{{-- Giao diện thành phần cho bố cục giao diện. --}}
 <html lang="vi">
 <head>
     <meta charset="UTF-8">
@@ -15,6 +16,7 @@
           rel="stylesheet">
     <link href="{{ asset('css/storefront.css') }}" rel="stylesheet">
     <link href="{{ asset('css/animations.css') }}" rel="stylesheet">
+    <link href="{{ asset('css/flappy-game.css') }}" rel="stylesheet">
 
     @stack('styles')
 </head>
@@ -51,6 +53,7 @@
 
     @include('partials.footer')
     @include('partials.customer-support')
+    @include('partials.flappy-game')
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"
             integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz"

@@ -1,10 +1,12 @@
 <?php
+// Xử lý nghiệp vụ liên quan đến coupon Management.
 
 namespace App\Services;
 
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 /**
  * Service quản lý Mã giảm giá phía quản trị (B5) và kiểm tra điều kiện áp dụng mã cho Giỏ hàng (A5).
@@ -192,6 +194,20 @@ class CouponManagementService
                 'message' => 'Mã giảm giá không tồn tại hoặc đang ngừng hoạt động.',
                 'discount_amount' => 0.0,
             ];
+        }
+
+        if (Schema::hasTable('flappy_game_rewards')) {
+            $gameReward = DB::table('flappy_game_rewards')
+                ->where('MaPhieuGiamGia', $coupon->MaPhieuGiamGia)
+                ->first();
+
+            if ($gameReward !== null && ($userId === null || (int) $gameReward->MaNguoiDung !== $userId)) {
+                return [
+                    'valid' => false,
+                    'message' => 'Phiếu game chỉ được sử dụng bởi tài khoản đã nhận phiếu.',
+                    'discount_amount' => 0.0,
+                ];
+            }
         }
 
         $couponType = $coupon->LoaiPhieu ?? 'san_pham';
