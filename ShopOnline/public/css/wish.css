@@ -184,6 +184,34 @@
     place-items: center;
 }
 
+.wish-animation__sky::before,
+.wish-animation__sky::after {
+    position: absolute;
+    left: 0;
+    width: min(78vw, 1050px);
+    height: 4px;
+    border-radius: 999px;
+    background: linear-gradient(90deg, transparent, var(--wish-echo), #fff);
+    box-shadow: 0 0 16px var(--wish-echo), 0 0 42px var(--wish-echo);
+    content: "";
+    opacity: 0;
+    pointer-events: none;
+    transform: translate3d(-115vw, 25vh, 0) rotate(-13deg);
+    transform-origin: right center;
+    will-change: transform, opacity;
+}
+
+.wish-animation__sky::before {
+    top: 38%;
+}
+
+.wish-animation__sky::after {
+    top: 51%;
+    width: min(64vw, 860px);
+    height: 3px;
+    background: linear-gradient(90deg, transparent, var(--wish-echo), rgba(255, 255, 255, .9));
+}
+
 .wish-animation__star {
     position: absolute;
     inset: 0;
@@ -199,6 +227,7 @@
 
 .wish-animation__meteor {
     position: absolute;
+    z-index: 2;
     top: 50%;
     left: 0;
     width: min(82vw, 1100px);
@@ -236,6 +265,7 @@
 
 .wish-animation__burst {
     position: absolute;
+    z-index: 3;
     top: 35%;
     left: 66%;
     width: 22px;
@@ -263,6 +293,7 @@
 
 .wish-animation__message {
     position: absolute;
+    z-index: 4;
     top: 72%;
     margin: 0;
     color: #fff;
@@ -281,23 +312,35 @@
     animation: wish-meteor 1.15s cubic-bezier(.15, .55, .28, 1) forwards;
 }
 
+.wish-animation.is-active .wish-animation__sky::before,
+.wish-animation.is-active .wish-animation__sky::after {
+    animation: wish-echo 1.3s cubic-bezier(.15, .55, .28, 1) forwards;
+}
+
+.wish-animation.is-active .wish-animation__sky::after {
+    animation-delay: .1s;
+}
+
 .wish-animation.is-active .wish-animation__burst {
-    animation: wish-burst .75s .72s ease-out forwards;
+    animation: wish-burst .75s .78s ease-out forwards;
 }
 
 .wish-animation.wish-flare-special {
     --wish-flare: #facc15;
     --wish-trail: #f59e0b;
+    --wish-echo: #a5f3fc;
 }
 
 .wish-animation.wish-flare-rare {
     --wish-flare: #f0abfc;
     --wish-trail: #7dd3fc;
+    --wish-echo: #e879f9;
 }
 
 .wish-animation.wish-flare-common {
     --wish-flare: #bae6fd;
     --wish-trail: #60a5fa;
+    --wish-echo: #cffafe;
 }
 
 .wish-card-reveal {
@@ -310,6 +353,13 @@
     12% { opacity: 1; }
     72% { opacity: 1; }
     100% { opacity: 0; transform: translate3d(-18vw, -6vh, 0) rotate(-13deg); }
+}
+
+@keyframes wish-echo {
+    0% { opacity: 0; transform: translate3d(-115vw, 25vh, 0) rotate(-13deg); }
+    14% { opacity: .9; }
+    76% { opacity: .85; }
+    100% { opacity: 0; transform: translate3d(-12vw, -7vh, 0) rotate(-13deg); }
 }
 
 @keyframes wish-burst {
@@ -355,6 +405,8 @@
     .wish-animation__star,
     .wish-animation__meteor,
     .wish-animation__burst,
+    .wish-animation__sky::before,
+    .wish-animation__sky::after,
     .wish-reward-card__frame::after,
     .wish-card-reveal {
         animation-duration: .01ms !important;
