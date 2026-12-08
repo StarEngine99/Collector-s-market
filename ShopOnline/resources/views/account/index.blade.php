@@ -4,7 +4,9 @@
 @section('title', 'Tài khoản cá nhân | Collector\'s Market')
 
 @section('content')
-    @php($avatarUrl = $avatarUrl ?? null)
+    @php
+        $avatarUrl = $avatarUrl ?? null;
+    @endphp
 
 <div class="container py-5">
     <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3">
@@ -136,7 +138,9 @@
                         </div>
                         <div class="mb-2"><span class="text-muted small d-block">Tên</span><strong>{{ $user->HoTen }}</strong></div>
                         <div class="mb-2"><span class="text-muted small d-block">Số điện thoại</span><strong>{{ $user->SoDienThoai ?: 'Chưa cập nhật' }}</strong></div>
-                        @php($defaultAddress = $addresses->firstWhere('MacDinh', 1) ?? $addresses->first())
+                        @php
+                            $defaultAddress = $addresses->firstWhere('MacDinh', 1) ?? $addresses->first();
+                        @endphp
                         <div>
                             <span class="text-muted small d-block">Địa chỉ</span>
                             @if($defaultAddress)
@@ -436,7 +440,12 @@
                     <div class="row g-3">
                         @foreach($purchasedProducts as $product)
                             <div class="col-6 col-md-3">
-                            @php($productCanBeViewed = $product->NgayXoa === null && in_array($product->TrangThai, ['active', 'out_of_stock'], true) && $product->TrangThaiDanhMuc === 'active' && $product->NgayXoaDanhMuc === null)
+                            @php
+                                $productCanBeViewed = $product->NgayXoa === null
+                                    && in_array($product->TrangThai, ['active', 'out_of_stock'], true)
+                                    && $product->TrangThaiDanhMuc === 'active'
+                                    && $product->NgayXoaDanhMuc === null;
+                            @endphp
                             <div class="border rounded p-2 h-100">
                                 @if ($productCanBeViewed)
                                     <a href="{{ route('products.show', $product->DuongDan) }}" class="text-decoration-none text-dark">
