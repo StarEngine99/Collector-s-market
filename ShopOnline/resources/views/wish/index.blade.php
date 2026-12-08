@@ -201,6 +201,7 @@
             <span class="wish-animation__star"></span>
             <span class="wish-animation__meteor"></span>
             <span class="wish-animation__burst"></span>
+            <p class="wish-animation__rank" id="wishAnimationRank" aria-live="polite"></p>
             <p class="wish-animation__message">Mong ước đang được gửi đi...</p>
         </div>
         <button type="button" class="btn btn-light wish-animation__skip" id="wishSkipAnimation">Bỏ qua</button>

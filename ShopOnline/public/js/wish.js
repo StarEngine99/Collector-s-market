@@ -10,6 +10,7 @@
     const historyGrid = document.getElementById('wishHistoryGrid');
     const resultSummary = document.getElementById('wishResultSummary');
     const animation = document.getElementById('wishAnimation');
+    const animationRank = document.getElementById('wishAnimationRank');
     const skipButton = document.getElementById('wishSkipAnimation');
     const soundToggle = document.getElementById('wishSoundToggle');
     const drawButtons = [...document.querySelectorAll('[data-wish-draw]')];
@@ -19,10 +20,16 @@
     let soundEnabled = localStorage.getItem('collectorWishSound') !== 'off';
     let audioContext = null;
     let finishAnimation = null;
+    let rankTimer = null;
     let drawing = false;
 
     const rarityOrder = { common: 0, rare: 1, special: 2 };
     const rarityLabels = { common: 'Thường', rare: 'Hiếm', special: 'Đặc biệt' };
+    const rarityRanks = {
+        common: '★★★ · THƯỜNG',
+        rare: '★★★★ · HIẾM',
+        special: '★★★★★ · ĐẶC BIỆT',
+    };
 
     const updateSoundButton = () => {
         soundToggle.setAttribute('aria-pressed', soundEnabled ? 'true' : 'false');
@@ -137,15 +144,22 @@
             finished = true;
             skipped = wasSkipped;
             window.clearTimeout(timer);
+            window.clearTimeout(rankTimer);
+            rankTimer = null;
             animation.classList.remove('is-active', 'wish-flare-special', 'wish-flare-rare', 'wish-flare-common');
+            animationRank.classList.remove('is-visible');
+            animationRank.textContent = '';
             animation.setAttribute('aria-hidden', 'true');
             finishAnimation = null;
             resolve(skipped);
         };
         const timer = window.setTimeout(() => finish(), 1550);
         finishAnimation = () => finish(true);
+        animationRank.classList.remove('is-visible');
         animation.classList.add('is-active', `wish-flare-${rarity}`);
         animation.setAttribute('aria-hidden', 'false');
+        animationRank.textContent = rarityRanks[rarity] || rarityRanks.common;
+        rankTimer = window.setTimeout(() => animationRank.classList.add('is-visible'), 700);
         playSound('meteor');
         window.setTimeout(() => playSound('burst'), 650);
     });
