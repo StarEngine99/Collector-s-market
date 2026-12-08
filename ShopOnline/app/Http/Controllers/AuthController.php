@@ -7,8 +7,10 @@ use App\Http\Requests\Auth\LoginRequest;
 use App\Http\Requests\Auth\RegisterRequest;
 use App\Http\Requests\Auth\ResetPasswordRequest;
 use App\Services\AuthService;
+use App\Services\WishService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\View\View;
 
@@ -18,7 +20,8 @@ use Illuminate\View\View;
 class AuthController extends Controller
 {
     public function __construct(
-        private readonly AuthService $authService
+        private readonly AuthService $authService,
+        private readonly WishService $wishService
     ) {
     }
 
@@ -51,15 +54,25 @@ class AuthController extends Controller
                 ->withErrors(['Email' => $result['message'] ?? 'Đăng nhập thất bại.']);
         }
 
+        $authenticatedUser = Auth::user();
+        $dailySpins = $authenticatedUser !== null && ! $authenticatedUser->can('users.manage')
+            ? $this->wishService->grantDailyLoginSpin((int) $authenticatedUser->getKey(), Carbon::now())
+            : 0;
+
         $request->session()->regenerate();
 
         $defaultRoute = Auth::user()?->can('users.manage')
             ? route('admin.dashboard')
             : route('home');
 
+        $message = 'Đăng nhập thành công! Chào mừng ' . ($result['user']->HoTen ?? 'bạn') . ' quay trở lại.';
+        if ($dailySpins > 0) {
+            $message .= ' Bạn nhận được ' . $dailySpins . ' lượt Cầu Nguyện hôm nay.';
+        }
+
         return redirect()
             ->intended($defaultRoute)
-            ->with('success', 'Đăng nhập thành công! Chào mừng ' . ($result['user']->HoTen ?? 'bạn') . ' quay trở lại.');
+            ->with('success', $message);
     }
 
     /**
@@ -79,11 +92,20 @@ class AuthController extends Controller
         $userId = $this->authService->register($request->validated(), $guestSessionKey);
 
         Auth::loginUsingId($userId);
+        $user = Auth::user();
+        $dailySpins = $user !== null && ! $user->can('users.manage')
+            ? $this->wishService->grantDailyLoginSpin($userId, Carbon::now())
+            : 0;
         $request->session()->regenerate();
+
+        $message = 'Đăng ký tài khoản thành công!';
+        if ($dailySpins > 0) {
+            $message .= ' Bạn nhận được ' . $dailySpins . ' lượt Cầu Nguyện hôm nay.';
+        }
 
         return redirect()
             ->intended(route('home'))
-            ->with('success', 'Đăng ký tài khoản thành công!');
+            ->with('success', $message);
     }
 
     /**

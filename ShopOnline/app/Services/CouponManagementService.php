@@ -210,6 +210,20 @@ class CouponManagementService
             }
         }
 
+        if (Schema::hasTable('wish_history')) {
+            $wishReward = DB::table('wish_history')
+                ->where('MaPhieuGiamGia', $coupon->MaPhieuGiamGia)
+                ->first();
+
+            if ($wishReward !== null && ($userId === null || (int) $wishReward->MaNguoiDung !== $userId)) {
+                return [
+                    'valid' => false,
+                    'message' => 'Phiếu Cầu Nguyện chỉ được sử dụng bởi tài khoản đã nhận phiếu.',
+                    'discount_amount' => 0.0,
+                ];
+            }
+        }
+
         $couponType = $coupon->LoaiPhieu ?? 'san_pham';
         if ($expectedType !== null && $couponType !== $expectedType) {
             return [

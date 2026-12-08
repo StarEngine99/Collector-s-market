@@ -7,10 +7,10 @@ use App\Http\Controllers\ProductController;
 use App\Http\Controllers\ProductImageController;
 use App\Http\Controllers\ProductReviewReactionController;
 use App\Http\Controllers\ProductSearchController;
-use App\Http\Controllers\RaffleController;
 use App\Http\Controllers\StaticPageController;
 use App\Http\Controllers\TierController;
 use App\Http\Controllers\UserAvatarController;
+use App\Http\Controllers\WishController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -22,11 +22,15 @@ use Illuminate\Support\Facades\Route;
 
 Route::get('/', [HomeController::class, 'index'])->name('home');
 Route::get('/hang-thanh-vien', [TierController::class, 'index'])->name('loyalty.tiers');
-Route::get('/raffle', [RaffleController::class, 'index'])->name('raffles.index');
-Route::post('/raffle/{slug}/tham-gia', [RaffleController::class, 'join'])
-    ->middleware('auth')
-    ->where('slug', '[a-z0-9-]+')
-    ->name('raffles.join');
+Route::get('/wish/ti-le', [WishController::class, 'terms'])->name('wish.terms');
+Route::middleware(['auth', 'throttle:10,1'])
+    ->prefix('wish')
+    ->name('wish.')
+    ->group(function (): void {
+        Route::get('/', [WishController::class, 'index'])->name('index');
+        Route::post('/doi-diem', [WishController::class, 'exchange'])->name('exchange');
+        Route::post('/quay', [WishController::class, 'draw'])->name('draw');
+    });
 Route::get('/san-pham', [ProductSearchController::class, 'index'])->name('products.all');
 Route::get('/phieu-giam-gia', [\App\Http\Controllers\CouponStorefrontController::class, 'index'])->name('coupons.index');
 Route::post('/phieu-giam-gia/luu/{id}', [\App\Http\Controllers\CouponStorefrontController::class, 'claim'])

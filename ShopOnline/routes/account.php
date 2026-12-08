@@ -42,5 +42,8 @@ Route::middleware('auth')
             ->name('orders.cancel');
         Route::patch('/thong-bao-yeu-thich/doc', [WishlistController::class, 'markAlertsRead'])
             ->name('wishlist.alerts.read');
+        Route::put('/phieu-nhan-thuong/{claimId}', [AccountController::class, 'updateWishClaimAddress'])
+            ->whereNumber('claimId')
+            ->name('wish-claims.address.update');
     });
 

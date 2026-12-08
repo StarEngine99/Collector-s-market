@@ -34,6 +34,18 @@ class CouponStorefrontController extends Controller
             });
         }
 
+        if (Schema::hasTable('wish_history')) {
+            $couponQuery->whereNotExists(function ($query) use ($userId): void {
+                $query->selectRaw('1')
+                    ->from('wish_history')
+                    ->whereColumn('wish_history.MaPhieuGiamGia', 'coupons.MaPhieuGiamGia');
+
+                if ($userId !== null) {
+                    $query->where('wish_history.MaNguoiDung', '<>', $userId);
+                }
+            });
+        }
+
         $coupons = $couponQuery
             ->orderByDesc('GiaTriGiam')
             ->orderByDesc('MaPhieuGiamGia')
@@ -80,6 +92,20 @@ class CouponStorefrontController extends Controller
                 ->first();
 
             if ($gameReward !== null && (int) $gameReward->MaNguoiDung !== (int) $user->getKey()) {
+                if ($request->wantsJson()) {
+                    return response()->json(['success' => false, 'message' => 'Phiếu giảm giá không tồn tại.'], 404);
+                }
+
+                return back()->with('error', 'Phiếu giảm giá không tồn tại.');
+            }
+        }
+
+        if (Schema::hasTable('wish_history')) {
+            $wishReward = DB::table('wish_history')
+                ->where('MaPhieuGiamGia', $id)
+                ->first();
+
+            if ($wishReward !== null && (int) $wishReward->MaNguoiDung !== (int) $user->getKey()) {
                 if ($request->wantsJson()) {
                     return response()->json(['success' => false, 'message' => 'Phiếu giảm giá không tồn tại.'], 404);
                 }

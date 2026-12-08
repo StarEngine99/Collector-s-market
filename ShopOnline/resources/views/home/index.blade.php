@@ -67,6 +67,22 @@
         @endif
     </section>
 
+    <section class="mb-5 p-4 rounded-3 bg-dark text-white shadow-sm d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3"
+             aria-label="Cầu Nguyện Gacha">
+        <div>
+            <h2 class="h4 fw-bold mb-1"><i class="bi bi-stars text-warning me-2"></i>Cầu Nguyện - Săn quà sưu tầm</h2>
+            <p class="mb-0 text-white-50">Dùng điểm thưởng và lượt miễn phí để nhận voucher hoặc sản phẩm đặc biệt.</p>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            <a href="{{ route('wish.terms') }}" class="btn btn-outline-light">Tỉ lệ &amp; thể lệ</a>
+            @auth
+                <a href="{{ route('wish.index') }}" class="btn btn-warning fw-semibold">Quay ngay</a>
+            @else
+                <a href="{{ route('login') }}" class="btn btn-warning fw-semibold">Đăng nhập để quay</a>
+            @endauth
+        </div>
+    </section>
+
     {{-- 2. Sản phẩm nổi bật --}}
     <section class="mb-5" aria-labelledby="featured-heading">
         <div class="d-flex justify-content-between align-items-center mb-3">

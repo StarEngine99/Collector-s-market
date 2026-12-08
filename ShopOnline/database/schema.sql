@@ -602,52 +602,118 @@ CREATE TABLE wishlist_alerts (
     CONSTRAINT wishlist_alerts_product_fk FOREIGN KEY (MaSanPham) REFERENCES products (MaSanPham) ON DELETE CASCADE
 ) ENGINE=InnoDB;
 
--- Free raffle campaigns and one-entry-per-user tickets.
-CREATE TABLE raffle_campaigns (
-    MaRaffle BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
-    TieuDe VARCHAR(180) NOT NULL,
-    DuongDan VARCHAR(200) NOT NULL,
-    MoTa TEXT NULL,
-    GiaiThuong VARCHAR(200) NOT NULL,
-    TheLe TEXT NOT NULL,
-    SoNguoiThang TINYINT UNSIGNED NOT NULL DEFAULT 1,
-    BatDauLuc TIMESTAMP NOT NULL,
-    KetThucLuc TIMESTAMP NOT NULL,
-    TrangThai VARCHAR(20) NOT NULL DEFAULT 'open',
-    SeedHash CHAR(64) NOT NULL,
-    SeedCipher TEXT NOT NULL,
-    SeedReveal TEXT NULL,
-    DanhSachVe JSON NULL,
-    VeTrungThuong JSON NULL,
-    MaNguoiTao BIGINT UNSIGNED NULL,
-    RutThamLuc TIMESTAMP NULL,
-    NgayTao TIMESTAMP NULL DEFAULT CURRENT_TIMESTAMP,
-    NgayCapNhat TIMESTAMP NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-    PRIMARY KEY (MaRaffle),
-    UNIQUE KEY raffle_campaigns_slug_unique (DuongDan),
-    KEY raffle_campaigns_status_end_index (TrangThai, KetThucLuc),
-    CONSTRAINT raffle_campaigns_creator_fk FOREIGN KEY (MaNguoiTao) REFERENCES users (MaNguoiDung) ON DELETE SET NULL
+CREATE TABLE user_coupons (
+    MaNguoiDung BIGINT UNSIGNED NOT NULL,
+    MaPhieuGiamGia BIGINT UNSIGNED NOT NULL,
+    NgayLuu TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (MaNguoiDung, MaPhieuGiamGia),
+    CONSTRAINT user_coupons_manguoidung_foreign FOREIGN KEY (MaNguoiDung) REFERENCES users (MaNguoiDung) ON DELETE CASCADE,
+    CONSTRAINT user_coupons_maphieugiamgia_foreign FOREIGN KEY (MaPhieuGiamGia) REFERENCES coupons (MaPhieuGiamGia) ON DELETE CASCADE
 ) ENGINE=InnoDB;
 
-CREATE TABLE raffle_entries (
-    MaThamGia BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
-    MaRaffle BIGINT UNSIGNED NOT NULL,
-    MaNguoiDung BIGINT UNSIGNED NOT NULL,
-    MaVe CHAR(12) NOT NULL,
+CREATE TABLE wish_settings (
+    TenCauHinh VARCHAR(80) NOT NULL,
+    GiaTri VARCHAR(255) NOT NULL,
+    NgayCapNhat TIMESTAMP NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (TenCauHinh)
+) ENGINE=InnoDB;
+
+INSERT INTO wish_settings (TenCauHinh, GiaTri) VALUES
+    ('points_per_spin', '160'),
+    ('special_percent', '1'),
+    ('rare_percent', '15'),
+    ('pity_threshold', '100'),
+    ('rare_expiry_days', '30'),
+    ('daily_login_spins', '1'),
+    ('completed_order_spins', '1');
+
+CREATE TABLE wish_items (
+    MaWishItem BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    MaSanPham BIGINT UNSIGNED NOT NULL,
+    SoLuongTon INT UNSIGNED NULL,
+    TrangThai VARCHAR(20) NOT NULL DEFAULT 'active',
     NgayTao TIMESTAMP NULL DEFAULT CURRENT_TIMESTAMP,
-    PRIMARY KEY (MaThamGia),
-    UNIQUE KEY raffle_entries_ticket_unique (MaVe),
-    UNIQUE KEY raffle_entries_campaign_user_unique (MaRaffle, MaNguoiDung),
-    KEY raffle_entries_campaign_ticket_index (MaRaffle, MaVe),
-    CONSTRAINT raffle_entries_campaign_fk FOREIGN KEY (MaRaffle) REFERENCES raffle_campaigns (MaRaffle) ON DELETE CASCADE,
-    CONSTRAINT raffle_entries_user_fk FOREIGN KEY (MaNguoiDung) REFERENCES users (MaNguoiDung) ON DELETE CASCADE
+    NgayCapNhat TIMESTAMP NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (MaWishItem),
+    UNIQUE KEY wish_items_product_unique (MaSanPham),
+    CONSTRAINT wish_items_product_fk FOREIGN KEY (MaSanPham) REFERENCES products (MaSanPham) ON DELETE RESTRICT
+) ENGINE=InnoDB;
+
+CREATE TABLE wish_pity (
+    MaNguoiDung BIGINT UNSIGNED NOT NULL,
+    SoLuotCoSan INT UNSIGNED NOT NULL DEFAULT 0,
+    SoLuotChuaTrungDacBiet SMALLINT UNSIGNED NOT NULL DEFAULT 0,
+    NgayTao TIMESTAMP NULL DEFAULT CURRENT_TIMESTAMP,
+    NgayCapNhat TIMESTAMP NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (MaNguoiDung),
+    CONSTRAINT wish_pity_user_fk FOREIGN KEY (MaNguoiDung) REFERENCES users (MaNguoiDung) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+CREATE TABLE wish_spin_grants (
+    MaWishSpinGrant BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    MaNguoiDung BIGINT UNSIGNED NOT NULL,
+    LoaiNguon VARCHAR(20) NOT NULL,
+    MaNguon VARCHAR(64) NOT NULL,
+    SoLuotDuocCap INT UNSIGNED NOT NULL,
+    SoLuotConLai INT UNSIGNED NOT NULL,
+    SoLuotThuHoi INT UNSIGNED NOT NULL DEFAULT 0,
+    NgayTao TIMESTAMP NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (MaWishSpinGrant),
+    UNIQUE KEY wish_spin_grants_source_unique (MaNguoiDung, LoaiNguon, MaNguon),
+    KEY wish_spin_grants_balance_index (MaNguoiDung, SoLuotConLai),
+    CONSTRAINT wish_spin_grants_user_fk FOREIGN KEY (MaNguoiDung) REFERENCES users (MaNguoiDung) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+CREATE TABLE wish_history (
+    MaWishHistory BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    MaNguoiDung BIGINT UNSIGNED NOT NULL,
+    MaWishSpinGrant BIGINT UNSIGNED NULL,
+    MaWishItem BIGINT UNSIGNED NULL,
+    MaPhieuGiamGia BIGINT UNSIGNED NULL,
+    MaNhomQuay CHAR(36) NOT NULL,
+    LuotTrongNhom TINYINT UNSIGNED NOT NULL,
+    HangThuong VARCHAR(20) NOT NULL,
+    TenPhanThuong VARCHAR(200) NOT NULL,
+    SoThuTuPity SMALLINT UNSIGNED NOT NULL,
+    NgayQuay TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (MaWishHistory),
+    UNIQUE KEY wish_history_batch_spin_unique (MaNhomQuay, LuotTrongNhom),
+    UNIQUE KEY wish_history_coupon_unique (MaPhieuGiamGia),
+    KEY wish_history_user_index (MaNguoiDung, MaWishHistory),
+    CONSTRAINT wish_history_user_fk FOREIGN KEY (MaNguoiDung) REFERENCES users (MaNguoiDung) ON DELETE CASCADE,
+    CONSTRAINT wish_history_grant_fk FOREIGN KEY (MaWishSpinGrant) REFERENCES wish_spin_grants (MaWishSpinGrant) ON DELETE SET NULL,
+    CONSTRAINT wish_history_item_fk FOREIGN KEY (MaWishItem) REFERENCES wish_items (MaWishItem) ON DELETE SET NULL,
+    CONSTRAINT wish_history_coupon_fk FOREIGN KEY (MaPhieuGiamGia) REFERENCES coupons (MaPhieuGiamGia) ON DELETE SET NULL
+) ENGINE=InnoDB;
+
+CREATE TABLE wish_claims (
+    MaWishClaim BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    MaNguoiDung BIGINT UNSIGNED NOT NULL,
+    MaWishHistory BIGINT UNSIGNED NOT NULL,
+    MaWishItem BIGINT UNSIGNED NOT NULL,
+    TrangThai VARCHAR(20) NOT NULL DEFAULT 'pending',
+    TenNguoiNhan VARCHAR(150) NULL,
+    SoDienThoai VARCHAR(30) NULL,
+    DiaChiGiaoHang TEXT NULL,
+    GhiChuAdmin TEXT NULL,
+    MaVanDon VARCHAR(100) NULL,
+    MaNguoiXuLy BIGINT UNSIGNED NULL,
+    NgayTao TIMESTAMP NULL DEFAULT CURRENT_TIMESTAMP,
+    NgayCapNhat TIMESTAMP NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (MaWishClaim),
+    UNIQUE KEY wish_claims_history_unique (MaWishHistory),
+    KEY wish_claims_status_date_index (TrangThai, NgayTao),
+    CONSTRAINT wish_claims_user_fk FOREIGN KEY (MaNguoiDung) REFERENCES users (MaNguoiDung) ON DELETE CASCADE,
+    CONSTRAINT wish_claims_history_fk FOREIGN KEY (MaWishHistory) REFERENCES wish_history (MaWishHistory) ON DELETE CASCADE,
+    CONSTRAINT wish_claims_item_fk FOREIGN KEY (MaWishItem) REFERENCES wish_items (MaWishItem) ON DELETE RESTRICT,
+    CONSTRAINT wish_claims_admin_fk FOREIGN KEY (MaNguoiXuLy) REFERENCES users (MaNguoiDung) ON DELETE SET NULL
 ) ENGINE=InnoDB;
 
 INSERT IGNORE INTO permissions (TenQuyen, TenHienThi)
-VALUES ('raffles.manage', 'Quản lý raffle miễn phí');
+VALUES ('wishes.manage', 'Quản lý Cầu Nguyện Gacha');
 
 INSERT IGNORE INTO role_permissions (MaVaiTro, MaQuyen)
 SELECT r.MaVaiTro, p.MaQuyen
 FROM roles r
-JOIN permissions p ON p.TenQuyen = 'raffles.manage'
+JOIN permissions p ON p.TenQuyen = 'wishes.manage'
 WHERE r.TenVaiTro = 'administrator';

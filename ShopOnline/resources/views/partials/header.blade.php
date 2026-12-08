@@ -61,9 +61,9 @@
                         </a>
                     </li>
                     <li class="nav-item">
-                        <a class="nav-link {{ request()->routeIs('raffles.*') ? 'active fw-semibold' : '' }}"
-                           href="{{ route('raffles.index') }}">
-                            Raffle miễn phí
+                        <a class="nav-link {{ request()->routeIs('wish.*') ? 'active fw-semibold' : '' }}"
+                           href="{{ route('wish.terms') }}">
+                            Cầu Nguyện
                         </a>
                     </li>
                 </ul>

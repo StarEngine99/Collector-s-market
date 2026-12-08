@@ -26,10 +26,10 @@
         <i class="bi bi-award me-2"></i> Hạng &amp; điểm thưởng
     </a>
 @endcan
-@can('raffles.manage')
-    <a href="{{ route('admin.raffles.index') }}"
-       class="list-group-item list-group-item-action border-0 admin-nav-link {{ request()->routeIs('admin.raffles.*') ? 'active' : '' }}">
-        <i class="bi bi-gift me-2"></i> Raffle miễn phí
+@can('wishes.manage')
+    <a href="{{ route('admin.wishes.index') }}"
+       class="list-group-item list-group-item-action border-0 admin-nav-link {{ request()->routeIs('admin.wishes.*') ? 'active' : '' }}">
+        <i class="bi bi-stars me-2"></i> Cầu Nguyện (Gacha)
     </a>
 @endcan
 @can('products.view')

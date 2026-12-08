@@ -1,0 +1,303 @@
+.wish-hero {
+    background:
+        radial-gradient(circle at 82% 18%, rgba(251, 191, 36, .35), transparent 30%),
+        radial-gradient(circle at 18% 110%, rgba(124, 58, 237, .4), transparent 42%),
+        linear-gradient(125deg, #111827, #312e81 58%, #581c87);
+    color: #fff;
+    overflow: hidden;
+}
+
+.wish-eyebrow {
+    color: #fde68a;
+    font-size: .75rem;
+    font-weight: 700;
+    letter-spacing: .16em;
+}
+
+.wish-stat-card {
+    display: flex;
+    flex-direction: column;
+    gap: .3rem;
+    padding: 1.15rem;
+    border: 1px solid rgba(148, 163, 184, .24);
+    border-radius: 1rem;
+    background: #fff;
+    box-shadow: 0 .25rem 1rem rgba(15, 23, 42, .05);
+}
+
+.wish-stat-card strong {
+    color: #312e81;
+    font-size: 1.65rem;
+}
+
+.wish-result-grid,
+.wish-history-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+    gap: 1rem;
+}
+
+.wish-empty-state {
+    grid-column: 1 / -1;
+    display: grid;
+    min-height: 220px;
+    place-content: center;
+    gap: .75rem;
+    color: #64748b;
+    text-align: center;
+}
+
+.wish-empty-state i {
+    color: #a78bfa;
+    font-size: 2rem;
+}
+
+.wish-reward-card {
+    --wish-accent: #94a3b8;
+    min-width: 0;
+}
+
+.wish-rarity-special {
+    --wish-accent: #eab308;
+}
+
+.wish-rarity-rare {
+    --wish-accent: #a855f7;
+}
+
+.wish-rarity-common {
+    --wish-accent: #94a3b8;
+}
+
+.wish-reward-card__frame {
+    position: relative;
+    display: flex;
+    min-height: 150px;
+    gap: .9rem;
+    align-items: center;
+    overflow: hidden;
+    padding: .9rem;
+    border: 1px solid color-mix(in srgb, var(--wish-accent) 70%, #fff);
+    border-radius: .9rem;
+    background:
+        linear-gradient(135deg, color-mix(in srgb, var(--wish-accent) 10%, #fff), #fff 60%),
+        #fff;
+    box-shadow: 0 .2rem .85rem color-mix(in srgb, var(--wish-accent) 18%, transparent);
+}
+
+.wish-rarity-special .wish-reward-card__frame {
+    border-width: 2px;
+    box-shadow: 0 0 1.25rem color-mix(in srgb, var(--wish-accent) 28%, transparent);
+}
+
+.wish-rarity-special .wish-reward-card__frame::after {
+    position: absolute;
+    inset: -50% auto -50% -30%;
+    width: 24%;
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .55), transparent);
+    content: "";
+    pointer-events: none;
+    transform: rotate(22deg);
+    animation: wish-shimmer 3.2s ease-in-out infinite;
+}
+
+.wish-reward-card__image {
+    display: grid;
+    width: 78px;
+    height: 100px;
+    flex: 0 0 78px;
+    place-items: center;
+    overflow: hidden;
+    border-radius: .65rem;
+    background: color-mix(in srgb, var(--wish-accent) 14%, #fff);
+    color: var(--wish-accent);
+    font-size: 2rem;
+}
+
+.wish-reward-card__image img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.wish-reward-card__content {
+    min-width: 0;
+}
+
+.wish-reward-card__rarity {
+    color: color-mix(in srgb, var(--wish-accent) 76%, #111827);
+    font-size: .68rem;
+    font-weight: 800;
+    letter-spacing: .12em;
+}
+
+.wish-reward-card__title {
+    margin: .25rem 0;
+    font-size: 1rem;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+}
+
+.wish-reward-card__caption,
+.wish-reward-card__pity {
+    display: block;
+    margin: 0;
+    color: #64748b;
+    font-size: .78rem;
+    overflow-wrap: anywhere;
+}
+
+.wish-animation {
+    position: fixed;
+    z-index: 2050;
+    inset: 0;
+    display: none;
+    place-items: center;
+    overflow: hidden;
+    background: rgba(3, 7, 18, .94);
+    color: #fff;
+}
+
+.wish-animation.is-active {
+    display: grid;
+}
+
+.wish-animation__sky {
+    position: relative;
+    display: grid;
+    width: min(100vw, 760px);
+    height: min(70vh, 500px);
+    place-items: center;
+}
+
+.wish-animation__star {
+    position: absolute;
+    top: 16%;
+    left: 18%;
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 50px 80px 0 #fff, 150px 20px 0 #dbeafe, 250px 170px 0 #fff,
+        430px 30px 0 #e9d5ff, 510px 190px 0 #fff;
+    animation: wish-twinkle 1s ease-in-out infinite alternate;
+}
+
+.wish-animation__meteor {
+    position: absolute;
+    top: 12%;
+    left: 42%;
+    width: 5px;
+    height: 150px;
+    border-radius: 50%;
+    background: linear-gradient(to bottom, transparent, var(--wish-flare, #c4b5fd), #fff);
+    box-shadow: 0 0 24px var(--wish-flare, #c4b5fd);
+    opacity: 0;
+    transform: rotate(42deg) translateY(-180px);
+}
+
+.wish-animation__burst {
+    position: absolute;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 0 22px 10px var(--wish-flare, #c4b5fd), 0 0 90px 35px var(--wish-flare, #c4b5fd);
+    opacity: 0;
+    transform: scale(.1);
+}
+
+.wish-animation__message {
+    position: absolute;
+    top: 72%;
+    margin: 0;
+    color: #e2e8f0;
+    text-align: center;
+}
+
+.wish-animation__skip {
+    position: absolute;
+    right: max(1rem, env(safe-area-inset-right));
+    bottom: max(1rem, env(safe-area-inset-bottom));
+}
+
+.wish-animation.is-active .wish-animation__meteor {
+    animation: wish-meteor 1s cubic-bezier(.15, .55, .28, 1) forwards;
+}
+
+.wish-animation.is-active .wish-animation__burst {
+    animation: wish-burst .75s .78s ease-out forwards;
+}
+
+.wish-animation.wish-flare-special {
+    --wish-flare: #facc15;
+}
+
+.wish-animation.wish-flare-rare {
+    --wish-flare: #c084fc;
+}
+
+.wish-animation.wish-flare-common {
+    --wish-flare: #93c5fd;
+}
+
+.wish-card-reveal {
+    animation: wish-card-flip .5s cubic-bezier(.2, .8, .2, 1) both;
+    transform-origin: center;
+}
+
+@keyframes wish-meteor {
+    0% { opacity: 0; transform: rotate(42deg) translateY(-180px); }
+    15% { opacity: 1; }
+    100% { opacity: 0; transform: rotate(42deg) translateY(260px); }
+}
+
+@keyframes wish-burst {
+    0% { opacity: .9; transform: scale(.1); }
+    70% { opacity: .65; transform: scale(8); }
+    100% { opacity: 0; transform: scale(12); }
+}
+
+@keyframes wish-shimmer {
+    0%, 60% { left: -40%; }
+    100% { left: 130%; }
+}
+
+@keyframes wish-twinkle {
+    from { opacity: .35; }
+    to { opacity: 1; }
+}
+
+@keyframes wish-card-flip {
+    from { opacity: 0; transform: perspective(600px) rotateY(90deg) scale(.9); }
+    to { opacity: 1; transform: perspective(600px) rotateY(0) scale(1); }
+}
+
+@media (max-width: 575.98px) {
+    .wish-reward-card__frame {
+        min-height: 128px;
+        gap: .65rem;
+        padding: .7rem;
+    }
+
+    .wish-reward-card__image {
+        width: 64px;
+        height: 84px;
+        flex-basis: 64px;
+    }
+
+    .wish-animation__message {
+        width: 90%;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .wish-animation__star,
+    .wish-animation__meteor,
+    .wish-animation__burst,
+    .wish-reward-card__frame::after,
+    .wish-card-reveal {
+        animation-duration: .01ms !important;
+        animation-iteration-count: 1 !important;
+    }
+}

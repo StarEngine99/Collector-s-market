@@ -84,6 +84,25 @@ class LoyaltyService
         $this->writePointLog($userId, $orderId, 'redeemed', -$points, $balance, 'Đổi điểm khi thanh toán', $now);
     }
 
+    public function redeemWishPoints(int $userId, int $points, Carbon $now): void
+    {
+        if ($points <= 0) {
+            throw new RuntimeException('Số điểm đổi phải lớn hơn 0.');
+        }
+
+        $user = DB::table('users')->where('MaNguoiDung', $userId)->lockForUpdate()->first();
+        if ($user === null || (int) $user->DiemThuong < $points) {
+            throw new RuntimeException('Bạn không đủ điểm thưởng để đổi lượt cầu nguyện.');
+        }
+
+        $balance = (int) $user->DiemThuong - $points;
+        DB::table('users')->where('MaNguoiDung', $userId)->update([
+            'DiemThuong' => $balance,
+            'NgayCapNhat' => $now,
+        ]);
+        $this->writePointLog($userId, null, 'redeemed', -$points, $balance, 'Đổi điểm lấy lượt Cầu Nguyện', $now);
+    }
+
     public function awardCompletedOrder(int $orderId, Carbon $now): void
     {
         $order = DB::table('orders')->where('MaDonHang', $orderId)->lockForUpdate()->first();
@@ -366,7 +385,7 @@ class LoyaltyService
 
     private function writePointLog(
         int $userId,
-        int $orderId,
+        ?int $orderId,
         string $changeType,
         int $change,
         int $balance,

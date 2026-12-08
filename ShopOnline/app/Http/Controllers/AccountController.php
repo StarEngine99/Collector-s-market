@@ -9,6 +9,7 @@ use App\Services\AccountAddressService;
 use App\Services\AccountService;
 use App\Services\LoyaltyService;
 use App\Services\OrderManagementService;
+use App\Services\WishService;
 use App\Support\BankTransfer;
 use App\Support\OrderStatus;
 use App\Support\VietQr;
@@ -26,7 +27,8 @@ class AccountController extends Controller
         private readonly AccountAddressService $addressService,
         private readonly AccountService $accountService,
         private readonly OrderManagementService $orderManagementService,
-        private readonly LoyaltyService $loyaltyService
+        private readonly LoyaltyService $loyaltyService,
+        private readonly WishService $wishService
     ) {}
 
     /**
@@ -145,7 +147,29 @@ class AccountController extends Controller
             'ownedCoupons' => $ownedCoupons,
             'reviewedProducts' => $reviewedProducts,
             'wishlistAlerts' => $wishlistAlerts,
+            'wishClaims' => $this->wishService->claimsForUser($userId),
         ]);
+    }
+
+    public function updateWishClaimAddress(Request $request, int $claimId): RedirectResponse
+    {
+        $user = $request->user();
+        abort_if($user === null || $user->isLocked(), 403);
+
+        $validated = $request->validate([
+            'TenNguoiNhan' => ['required', 'string', 'max:150'],
+            'SoDienThoai' => ['required', 'string', 'max:30'],
+            'DiaChiGiaoHang' => ['required', 'string', 'max:2000'],
+        ]);
+
+        $this->wishService->updateClaimAddress(
+            (int) $user->getKey(),
+            $claimId,
+            $validated,
+            \Illuminate\Support\Carbon::now()
+        );
+
+        return redirect()->route('account.index')->with('success', 'Đã lưu thông tin nhận thưởng.');
     }
 
     /**

@@ -16,7 +16,8 @@ use RuntimeException;
 class OrderManagementService
 {
     public function __construct(
-        private readonly LoyaltyService $loyaltyService
+        private readonly LoyaltyService $loyaltyService,
+        private readonly WishService $wishService
     ) {
     }
 
@@ -211,6 +212,7 @@ class OrderManagementService
                     $this->loyaltyService->reverseOrderPoints($order, false, $now);
                 } elseif ($newStatus === OrderStatus::RETURNED) {
                     $this->loyaltyService->reverseOrderPoints($order, true, $now);
+                    $this->wishService->revokeUnusedOrderSpins($orderId, $now);
                 }
 
                 DB::table('orders')
@@ -223,6 +225,7 @@ class OrderManagementService
                 // Nếu đơn hoàn tất và thanh toán COD -> tự động đánh dấu Đã thanh toán
                 if ($newStatus === OrderStatus::COMPLETED) {
                     $this->loyaltyService->awardCompletedOrder($orderId, $now);
+                    $this->wishService->grantCompletedOrderSpins($orderId, $now);
 
                     $payment = DB::table('payments')
                         ->where('MaDonHang', $orderId)

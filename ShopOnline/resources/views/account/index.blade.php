@@ -366,6 +366,7 @@
                 <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tabWishlistAlerts" type="button">Thông báo yêu thích</button></li>
                 <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tabPurchased" type="button">Đã mua</button></li>
                 <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tabCoupons" type="button">Phiếu giảm</button></li>
+                <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tabWishClaims" type="button">Phiếu nhận thưởng</button></li>
                 <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tabReviews" type="button">Đã đánh giá</button></li>
             </ul>
         </div>
@@ -479,6 +480,63 @@
                                     <button type="submit" class="btn btn-sm btn-primary">Dùng phiếu</button>
                                 </form>
                             </div>
+                        @endforeach
+                    </div>
+                @endif
+            </div>
+            <div class="tab-pane fade" id="tabWishClaims">
+                @if ($wishClaims->isEmpty())
+                    <div class="text-muted text-center py-3">
+                        Bạn chưa nhận được sản phẩm Đặc biệt nào.
+                        <a href="{{ route('wish.index') }}" class="d-block mt-2">Đến Cầu Nguyện</a>
+                    </div>
+                @else
+                    <div class="d-grid gap-3">
+                        @foreach ($wishClaims as $claim)
+                            @php
+                                $claimStatusLabels = [
+                                    'pending' => 'Chờ duyệt',
+                                    'approved' => 'Đã duyệt',
+                                    'shipped' => 'Đang giao',
+                                    'delivered' => 'Đã giao',
+                                    'rejected' => 'Từ chối',
+                                ];
+                                $claimCaption = 'Trạng thái: ' . ($claimStatusLabels[$claim->TrangThai] ?? $claim->TrangThai);
+                                if ($claim->MaVanDon) {
+                                    $claimCaption .= ' · Mã vận đơn: ' . $claim->MaVanDon;
+                                }
+                            @endphp
+                            @include('wish.partials.reward-card', [
+                                'rarity' => 'special',
+                                'title' => $claim->TenSanPham,
+                                'caption' => $claimCaption,
+                                'imageUrl' => $claim->HinhAnh ? asset($claim->HinhAnh) : null,
+                                'pityStep' => null,
+                                'claimStatus' => null,
+                            ])
+                            @if (in_array($claim->TrangThai, ['pending', 'approved'], true))
+                                <form action="{{ route('account.wish-claims.address.update', $claim->MaWishClaim) }}" method="POST" class="row g-2">
+                                    @csrf
+                                    @method('PUT')
+                                    <div class="col-md-4">
+                                        <input name="TenNguoiNhan" class="form-control" maxlength="150" required
+                                               value="{{ old('TenNguoiNhan', $claim->TenNguoiNhan) }}" placeholder="Tên người nhận">
+                                    </div>
+                                    <div class="col-md-4">
+                                        <input name="SoDienThoai" class="form-control" maxlength="30" required
+                                               value="{{ old('SoDienThoai', $claim->SoDienThoai) }}" placeholder="Số điện thoại">
+                                    </div>
+                                    <div class="col-md-8">
+                                        <input name="DiaChiGiaoHang" class="form-control" maxlength="2000" required
+                                               value="{{ old('DiaChiGiaoHang', $claim->DiaChiGiaoHang) }}" placeholder="Địa chỉ giao hàng">
+                                    </div>
+                                    <div class="col-md-4">
+                                        <button class="btn btn-outline-primary w-100" type="submit">Lưu thông tin nhận</button>
+                                    </div>
+                                </form>
+                            @elseif ($claim->GhiChuAdmin)
+                                <div class="small text-muted">Ghi chú cửa hàng: {{ $claim->GhiChuAdmin }}</div>
+                            @endif
                         @endforeach
                     </div>
                 @endif
