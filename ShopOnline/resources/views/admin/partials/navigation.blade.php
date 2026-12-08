@@ -26,6 +26,12 @@
         <i class="bi bi-award me-2"></i> Hạng &amp; điểm thưởng
     </a>
 @endcan
+@can('raffles.manage')
+    <a href="{{ route('admin.raffles.index') }}"
+       class="list-group-item list-group-item-action border-0 admin-nav-link {{ request()->routeIs('admin.raffles.*') ? 'active' : '' }}">
+        <i class="bi bi-gift me-2"></i> Raffle miễn phí
+    </a>
+@endcan
 @can('products.view')
     <a href="{{ route('admin.products.index') }}"
        class="list-group-item list-group-item-action border-0 admin-nav-link {{ request()->routeIs('admin.products.*') ? 'active' : '' }}">

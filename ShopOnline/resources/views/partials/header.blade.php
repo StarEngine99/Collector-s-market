@@ -54,6 +54,18 @@
                             Phiếu Giảm Giá
                         </a>
                     </li>
+                    <li class="nav-item">
+                        <a class="nav-link {{ request()->routeIs('loyalty.tiers') ? 'active fw-semibold' : '' }}"
+                           href="{{ route('loyalty.tiers') }}">
+                            Hạng thành viên
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link {{ request()->routeIs('raffles.*') ? 'active fw-semibold' : '' }}"
+                           href="{{ route('raffles.index') }}">
+                            Raffle miễn phí
+                        </a>
+                    </li>
                 </ul>
 
                 {{-- Form tìm kiếm (A4) --}}
@@ -136,3 +148,55 @@
         </div>
     </nav>
 </header>
+
+@auth
+    @if (Route::has('account.index'))
+        <div class="dropdown dropend position-fixed" style="top: 140px; left: 12px; z-index: 1030;">
+            <button class="btn btn-primary rounded-circle shadow position-relative"
+                    id="wishlistNotificationBubble"
+                    type="button"
+                    data-bs-toggle="dropdown"
+                    aria-expanded="false"
+                    aria-label="Thông báo yêu thích{{ $wishlistUnreadCount > 0 ? ', ' . $wishlistUnreadCount . ' chưa đọc' : '' }}"
+                    title="Thông báo yêu thích">
+                <i class="bi bi-bell-fill"></i>
+                @if ($wishlistUnreadCount > 0)
+                    <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill text-bg-danger">
+                        {{ $wishlistUnreadCount > 99 ? '99+' : $wishlistUnreadCount }}
+                    </span>
+                @endif
+            </button>
+            <div class="dropdown-menu shadow border-0 p-0" aria-labelledby="wishlistNotificationBubble"
+                 style="width: min(340px, calc(100vw - 72px));">
+                <div class="d-flex justify-content-between align-items-center px-3 py-2 border-bottom">
+                    <strong>Thông báo yêu thích</strong>
+                    @if ($wishlistUnreadCount > 0)
+                        <span class="badge text-bg-danger">{{ $wishlistUnreadCount }} mới</span>
+                    @endif
+                </div>
+                <div class="list-group list-group-flush">
+                    @forelse ($wishlistAlerts as $alert)
+                        <a href="{{ route('account.index') }}"
+                           class="list-group-item list-group-item-action small {{ $alert->DaDocLuc === null ? 'fw-semibold' : '' }}">
+                            {{ $alert->NoiDung }}
+                            <span class="d-block text-muted fw-normal mt-1">
+                                {{ \Illuminate\Support\Carbon::parse($alert->NgayTao)->format('d/m/Y H:i') }}
+                            </span>
+                        </a>
+                    @empty
+                        <div class="px-3 py-3 small text-muted">Chưa có thông báo sản phẩm yêu thích.</div>
+                    @endforelse
+                </div>
+                <div class="d-flex justify-content-between align-items-center gap-2 p-2 border-top">
+                    <a href="{{ route('account.index') }}" class="btn btn-sm btn-outline-primary">Xem tất cả</a>
+                    @if ($wishlistUnreadCount > 0 && Route::has('account.wishlist.alerts.read'))
+                        <form method="POST" action="{{ route('account.wishlist.alerts.read') }}">
+                            @csrf
+                            <button type="submit" class="btn btn-sm btn-link">Đánh dấu đã đọc</button>
+                        </form>
+                    @endif
+                </div>
+            </div>
+        </div>
+    @endif
+@endauth

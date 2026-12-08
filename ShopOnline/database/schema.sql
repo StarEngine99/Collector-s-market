@@ -601,3 +601,53 @@ CREATE TABLE wishlist_alerts (
     CONSTRAINT wishlist_alerts_user_fk FOREIGN KEY (MaNguoiDung) REFERENCES users (MaNguoiDung) ON DELETE CASCADE,
     CONSTRAINT wishlist_alerts_product_fk FOREIGN KEY (MaSanPham) REFERENCES products (MaSanPham) ON DELETE CASCADE
 ) ENGINE=InnoDB;
+
+-- Free raffle campaigns and one-entry-per-user tickets.
+CREATE TABLE raffle_campaigns (
+    MaRaffle BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    TieuDe VARCHAR(180) NOT NULL,
+    DuongDan VARCHAR(200) NOT NULL,
+    MoTa TEXT NULL,
+    GiaiThuong VARCHAR(200) NOT NULL,
+    TheLe TEXT NOT NULL,
+    SoNguoiThang TINYINT UNSIGNED NOT NULL DEFAULT 1,
+    BatDauLuc TIMESTAMP NOT NULL,
+    KetThucLuc TIMESTAMP NOT NULL,
+    TrangThai VARCHAR(20) NOT NULL DEFAULT 'open',
+    SeedHash CHAR(64) NOT NULL,
+    SeedCipher TEXT NOT NULL,
+    SeedReveal TEXT NULL,
+    DanhSachVe JSON NULL,
+    VeTrungThuong JSON NULL,
+    MaNguoiTao BIGINT UNSIGNED NULL,
+    RutThamLuc TIMESTAMP NULL,
+    NgayTao TIMESTAMP NULL DEFAULT CURRENT_TIMESTAMP,
+    NgayCapNhat TIMESTAMP NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (MaRaffle),
+    UNIQUE KEY raffle_campaigns_slug_unique (DuongDan),
+    KEY raffle_campaigns_status_end_index (TrangThai, KetThucLuc),
+    CONSTRAINT raffle_campaigns_creator_fk FOREIGN KEY (MaNguoiTao) REFERENCES users (MaNguoiDung) ON DELETE SET NULL
+) ENGINE=InnoDB;
+
+CREATE TABLE raffle_entries (
+    MaThamGia BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    MaRaffle BIGINT UNSIGNED NOT NULL,
+    MaNguoiDung BIGINT UNSIGNED NOT NULL,
+    MaVe CHAR(12) NOT NULL,
+    NgayTao TIMESTAMP NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (MaThamGia),
+    UNIQUE KEY raffle_entries_ticket_unique (MaVe),
+    UNIQUE KEY raffle_entries_campaign_user_unique (MaRaffle, MaNguoiDung),
+    KEY raffle_entries_campaign_ticket_index (MaRaffle, MaVe),
+    CONSTRAINT raffle_entries_campaign_fk FOREIGN KEY (MaRaffle) REFERENCES raffle_campaigns (MaRaffle) ON DELETE CASCADE,
+    CONSTRAINT raffle_entries_user_fk FOREIGN KEY (MaNguoiDung) REFERENCES users (MaNguoiDung) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+INSERT IGNORE INTO permissions (TenQuyen, TenHienThi)
+VALUES ('raffles.manage', 'Quản lý raffle miễn phí');
+
+INSERT IGNORE INTO role_permissions (MaVaiTro, MaQuyen)
+SELECT r.MaVaiTro, p.MaQuyen
+FROM roles r
+JOIN permissions p ON p.TenQuyen = 'raffles.manage'
+WHERE r.TenVaiTro = 'administrator';

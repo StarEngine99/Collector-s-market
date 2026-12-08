@@ -4,6 +4,9 @@ namespace App\View\Composers;
 
 use App\Services\CategoryMenuService;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\View\View;
 use Throwable;
 
@@ -29,6 +32,25 @@ class HeaderComposer
             $menuCategories = new Collection();
         }
 
-        $view->with('menuCategories', $menuCategories);
+        $wishlistAlerts = new Collection();
+        $wishlistUnreadCount = 0;
+        if (Auth::check() && Schema::hasTable('wishlist_alerts')) {
+            $userId = (int) Auth::id();
+            $wishlistUnreadCount = DB::table('wishlist_alerts')
+                ->where('MaNguoiDung', $userId)
+                ->whereNull('DaDocLuc')
+                ->count();
+            $wishlistAlerts = DB::table('wishlist_alerts')
+                ->where('MaNguoiDung', $userId)
+                ->orderByDesc('MaThongBao')
+                ->limit(5)
+                ->get(['MaThongBao', 'MaSanPham', 'NoiDung', 'DaDocLuc', 'NgayTao']);
+        }
+
+        $view->with([
+            'menuCategories' => $menuCategories,
+            'wishlistAlerts' => $wishlistAlerts,
+            'wishlistUnreadCount' => $wishlistUnreadCount,
+        ]);
     }
 }
