@@ -17,6 +17,7 @@
 
     <section class="wish-page" id="wishExperience"
              data-draw-url="{{ route('wish.draw') }}"
+             data-media-base="{{ asset('media/wish') }}"
              data-spin-count="{{ $spins }}"
              data-point-balance="{{ $points }}"
              data-points-per-spin="{{ $pointsPerSpin }}"
@@ -196,26 +197,42 @@
         </section>
     </section>
 
-    <div id="wishAnimation" class="wish-animation" aria-hidden="true">
-        <div class="wish-animation__sky">
-            <span class="wish-animation__star"></span>
-            <span class="wish-animation__meteor"></span>
-            <span class="wish-animation__burst"></span>
-            <p class="wish-animation__rank" id="wishAnimationRank" aria-live="polite"></p>
-            <div class="wish-animation__prize" id="wishAnimationPrize" aria-hidden="true">
-                <img class="wish-animation__prize-image" id="wishAnimationPrizeImage" alt="" hidden>
-                <span class="wish-animation__prize-icon" id="wishAnimationPrizeIcon" aria-hidden="true">
-                    <i class="bi bi-stars"></i>
-                </span>
-                <div class="wish-animation__prize-content">
-                    <span class="wish-animation__prize-stars" id="wishAnimationPrizeStars"></span>
-                    <strong id="wishAnimationPrizeTitle"></strong>
-                    <span id="wishAnimationPrizeCaption"></span>
+    <div id="wishAnimation" class="wish-animation" aria-hidden="true" role="dialog" aria-modal="true" aria-label="Hoạt ảnh Cầu Nguyện">
+        <div class="wish-scene" id="wishScene">
+            <img class="wish-scene__backdrop" src="{{ asset('media/wish/bg/background.jpg') }}" alt="" aria-hidden="true">
+
+            <video class="wish-scene__video wish-scene__video--fall" id="wishFallVideo" muted playsinline preload="none"></video>
+            <video class="wish-scene__video wish-scene__video--dyn" id="wishDynVideo" muted playsinline preload="none"></video>
+
+            <div class="wish-scene__reveal" id="wishRevealStage" aria-hidden="true">
+                <div class="wish-scene__meta" id="wishRevealMeta">
+                    <span class="wish-scene__badge" id="wishRevealBadge"></span>
+                    <h2 class="wish-scene__title" id="wishRevealTitle"></h2>
+                    <div class="wish-scene__stars" id="wishRevealStars"></div>
+                    <p class="wish-scene__caption" id="wishRevealCaption"></p>
+                </div>
+
+                <div class="wish-scene__showcase" id="wishRevealShowcase">
+                    <img class="wish-scene__aura" src="{{ asset('media/wish/ui/glow-cat.png') }}" alt="" aria-hidden="true">
+                    <div class="wish-scene__visual">
+                        <img class="wish-scene__image" id="wishRevealImage" alt="" hidden>
+                        <span class="wish-scene__icon" id="wishRevealIcon" aria-hidden="true">
+                            <i class="bi bi-stars"></i>
+                        </span>
+                    </div>
                 </div>
             </div>
-            <p class="wish-animation__message">Mong ước đang được gửi đi...</p>
+
+            <div class="wish-scene__hud">
+                <span class="wish-scene__counter" id="wishRevealCounter" hidden></span>
+                <button type="button" class="wish-scene__skip" id="wishSkipAnimation">
+                    <span>Bỏ qua</span>
+                    <i class="bi bi-chevron-double-right" aria-hidden="true"></i>
+                </button>
+            </div>
+
+            <p class="wish-scene__hint" id="wishRevealHint" hidden>Nhấp vào màn hình để tiếp tục</p>
         </div>
-        <button type="button" class="btn btn-light wish-animation__skip" id="wishSkipAnimation">Bỏ qua</button>
     </div>
 @endsection
 

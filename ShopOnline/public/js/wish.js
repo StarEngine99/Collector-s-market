@@ -10,32 +10,77 @@
     const historyGrid = document.getElementById('wishHistoryGrid');
     const resultSummary = document.getElementById('wishResultSummary');
     const animation = document.getElementById('wishAnimation');
-    const animationRank = document.getElementById('wishAnimationRank');
-    const animationPrize = document.getElementById('wishAnimationPrize');
-    const animationPrizeImage = document.getElementById('wishAnimationPrizeImage');
-    const animationPrizeIcon = document.getElementById('wishAnimationPrizeIcon');
-    const animationPrizeStars = document.getElementById('wishAnimationPrizeStars');
-    const animationPrizeTitle = document.getElementById('wishAnimationPrizeTitle');
-    const animationPrizeCaption = document.getElementById('wishAnimationPrizeCaption');
+    const scene = document.getElementById('wishScene');
+    const fallVideo = document.getElementById('wishFallVideo');
+    const dynVideo = document.getElementById('wishDynVideo');
+    const revealStage = document.getElementById('wishRevealStage');
+    const revealBadge = document.getElementById('wishRevealBadge');
+    const revealTitle = document.getElementById('wishRevealTitle');
+    const revealStars = document.getElementById('wishRevealStars');
+    const revealCaption = document.getElementById('wishRevealCaption');
+    const revealImage = document.getElementById('wishRevealImage');
+    const revealIcon = document.getElementById('wishRevealIcon');
+    const revealCounter = document.getElementById('wishRevealCounter');
+    const revealHint = document.getElementById('wishRevealHint');
     const skipButton = document.getElementById('wishSkipAnimation');
     const soundToggle = document.getElementById('wishSoundToggle');
     const drawButtons = [...document.querySelectorAll('[data-wish-draw]')];
     const pityThreshold = Number(experience.dataset.pityThreshold);
     const pointsPerSpin = Number(experience.dataset.pointsPerSpin);
+    const mediaBase = (experience.dataset.mediaBase || '/media/wish').replace(/\/+$/, '');
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     let soundEnabled = localStorage.getItem('collectorWishSound') !== 'off';
     let audioContext = null;
-    let finishAnimation = null;
-    let rankTimer = null;
-    let prizeTimer = null;
+    let cancelAnimation = null;
     let drawing = false;
 
-    const rarityOrder = { common: 0, rare: 1, special: 2 };
     const rarityLabels = { common: 'Thường', rare: 'Hiếm', special: 'Đặc biệt' };
-    const rarityRanks = {
+    const rarityStars = { common: 3, rare: 4, special: 5 };
+    const rarityBadges = {
         common: '★★★ · THƯỜNG',
         rare: '★★★★ · HIẾM',
         special: '★★★★★ · ĐẶC BIỆT',
+    };
+
+    const soundPaths = {
+        fall: `${mediaBase}/sound/soundfall.mp3`,
+        3: `${mediaBase}/sound/3star.mp3`,
+        4: `${mediaBase}/sound/4star.mp3`,
+        5: `${mediaBase}/sound/5star.mp3`,
+    };
+    const audioClips = Object.fromEntries(
+        Object.entries(soundPaths).map(([key, src]) => {
+            const audio = new Audio(src);
+            audio.preload = 'auto';
+            return [key, audio];
+        })
+    );
+
+    const stopAudioClips = () => {
+        Object.values(audioClips).forEach((audio) => {
+            try {
+                audio.pause();
+                audio.currentTime = 0;
+            } catch {
+                // Ignore media reset errors.
+            }
+        });
+    };
+
+    const playAudioClip = (key) => {
+        if (!soundEnabled) return;
+        const clip = audioClips[key];
+        if (!clip) return;
+        stopAudioClips();
+        try {
+            clip.currentTime = 0;
+            const playPromise = clip.play();
+            if (playPromise && typeof playPromise.catch === 'function') {
+                playPromise.catch(() => {});
+            }
+        } catch {
+            // Ignore autoplay restriction errors.
+        }
     };
 
     const updateSoundButton = () => {
@@ -52,7 +97,7 @@
         return audioContext;
     };
 
-    const tone = (frequency, duration, type = 'sine', gainValue = 0.045, endFrequency = null, delay = 0) => {
+    const tone = (frequency, duration, type = 'sine', gainValue = 0.04, endFrequency = null, delay = 0) => {
         const context = getAudioContext();
         if (!context) return;
 
@@ -72,24 +117,18 @@
         oscillator.stop(start + duration);
     };
 
-    const playSound = (name, rarity = 'common') => {
+    const playCardTone = (name, rarity = 'common') => {
         if (!soundEnabled) return;
-        if (name === 'meteor') {
-            tone(880, .55, 'sawtooth', .035, 130);
-        } else if (name === 'burst') {
-            tone(220, .5, 'sine', .07, 880);
-            tone(440, .65, 'triangle', .025, 1320, .04);
-        } else if (name === 'flip') {
-            tone(350, .11, 'triangle', .025, 720);
+        if (name === 'flip') {
+            tone(350, .1, 'triangle', .022, 720);
         } else if (rarity === 'special') {
-            tone(660, .5, 'sine', .055);
-            tone(990, .65, 'sine', .04, null, .13);
-            tone(1320, .8, 'triangle', .025, null, .26);
+            tone(660, .45, 'sine', .05);
+            tone(990, .55, 'sine', .035, null, .12);
         } else if (rarity === 'rare') {
-            tone(520, .35, 'triangle', .045);
-            tone(780, .45, 'sine', .03, null, .1);
+            tone(520, .3, 'triangle', .04);
+            tone(780, .38, 'sine', .025, null, .09);
         } else {
-            tone(320, .28, 'sine', .025);
+            tone(320, .24, 'sine', .02);
         }
     };
 
@@ -139,66 +178,235 @@
         }
     };
 
-    const showAnimation = (rarity, reward) => new Promise((resolve) => {
-        if (!animation || reducedMotion) {
+    const resetVideoElement = (video) => {
+        if (!video) return;
+        video.classList.remove('is-visible');
+        try {
+            video.pause();
+            video.removeAttribute('src');
+            video.load();
+        } catch {
+            // Ignore video cleanup errors.
+        }
+    };
+
+    const playVideoClip = (video, src, fallbackMs, signal, interruptRef) => new Promise((resolve) => {
+        if (!video || signal.aborted) {
+            resolve();
+            return;
+        }
+
+        let settled = false;
+        let timeoutId = null;
+
+        const done = () => {
+            if (settled) return;
+            settled = true;
+            if (timeoutId !== null) window.clearTimeout(timeoutId);
+            video.removeEventListener('ended', done);
+            video.removeEventListener('error', done);
+            signal.removeEventListener('abort', done);
+            if (interruptRef) interruptRef.current = null;
+            resolve();
+        };
+
+        if (interruptRef) {
+            interruptRef.current = done;
+        }
+
+        video.addEventListener('ended', done);
+        video.addEventListener('error', done);
+        signal.addEventListener('abort', done, { once: true });
+        timeoutId = window.setTimeout(done, fallbackMs);
+
+        video.src = src;
+        video.currentTime = 0;
+        video.classList.add('is-visible');
+
+        const playPromise = video.play();
+        if (playPromise && typeof playPromise.catch === 'function') {
+            playPromise.catch(() => done());
+        }
+    });
+
+    const waitSkippable = (ms, signal, interruptRef) => new Promise((resolve) => {
+        if (signal.aborted) {
+            resolve();
+            return;
+        }
+        let settled = false;
+        const done = () => {
+            if (settled) return;
+            settled = true;
+            window.clearTimeout(timer);
+            signal.removeEventListener('abort', done);
+            if (interruptRef) interruptRef.current = null;
+            resolve();
+        };
+        if (interruptRef) interruptRef.current = done;
+        const timer = window.setTimeout(done, ms);
+        signal.addEventListener('abort', done, { once: true });
+    });
+
+    const populateRevealReward = (reward) => {
+        const starCount = rarityStars[reward.rarity] || 3;
+        animation.classList.remove('wish-flare-special', 'wish-flare-rare', 'wish-flare-common');
+        animation.classList.add(`wish-flare-${reward.rarity || 'common'}`);
+
+        revealBadge.textContent = rarityBadges[reward.rarity] || rarityBadges.common;
+        revealTitle.textContent = reward.title || '';
+        revealCaption.textContent = reward.caption || '';
+
+        revealStars.replaceChildren();
+        revealStars.setAttribute('aria-label', `${starCount} sao`);
+        for (let i = 0; i < starCount; i++) {
+            const starImg = document.createElement('img');
+            starImg.src = `${mediaBase}/ui/star.png`;
+            starImg.alt = '';
+            starImg.className = 'wish-scene__star-img';
+            revealStars.append(starImg);
+        }
+
+        revealIcon.innerHTML = reward.rarity === 'rare'
+            ? '<i class="bi bi-ticket-perforated"></i>'
+            : '<i class="bi bi-stars"></i>';
+
+        if (reward.image_url) {
+            revealImage.src = reward.image_url;
+            revealImage.alt = reward.title || '';
+            revealImage.hidden = false;
+            revealIcon.hidden = true;
+        } else {
+            revealImage.hidden = true;
+            revealImage.removeAttribute('src');
+            revealIcon.hidden = false;
+        }
+    };
+
+    const showAnimation = (highestRarity, rewards, spinCount) => new Promise((resolve) => {
+        if (!animation || !scene || reducedMotion || !rewards.length) {
             resolve(true);
             return;
         }
+
+        const controller = new AbortController();
+        const { signal } = controller;
+        const stepInterrupt = { current: null };
+        let phase = 'fall';
         let finished = false;
-        let skipped = false;
-        const finish = (wasSkipped = false) => {
+
+        const cleanup = (wasSkipped) => {
             if (finished) return;
             finished = true;
-            skipped = wasSkipped;
-            window.clearTimeout(timer);
-            window.clearTimeout(rankTimer);
-            window.clearTimeout(prizeTimer);
-            rankTimer = null;
-            prizeTimer = null;
+            controller.abort();
+            stopAudioClips();
+            resetVideoElement(fallVideo);
+            resetVideoElement(dynVideo);
             animation.classList.remove('is-active', 'wish-flare-special', 'wish-flare-rare', 'wish-flare-common');
-            animationRank.classList.remove('is-visible');
-            animationPrize.classList.remove('is-visible');
-            animationRank.textContent = '';
-            animationPrizeTitle.textContent = '';
-            animationPrizeCaption.textContent = '';
-            animationPrizeStars.textContent = '';
-            animationPrizeImage.hidden = true;
-            animationPrizeImage.removeAttribute('src');
-            animationPrizeIcon.hidden = false;
-            animationPrize.setAttribute('aria-hidden', 'true');
             animation.setAttribute('aria-hidden', 'true');
-            finishAnimation = null;
-            resolve(skipped);
+            revealStage.classList.remove('is-silhouette', 'is-revealed');
+            revealStage.setAttribute('aria-hidden', 'true');
+            revealCounter.hidden = true;
+            revealHint.hidden = true;
+            scene.removeEventListener('click', handleSceneClick);
+            document.removeEventListener('keydown', handleKeyDown);
+            cancelAnimation = null;
+            resolve(wasSkipped);
         };
-        const timer = window.setTimeout(() => finish(), 2500);
-        finishAnimation = () => finish(true);
-        animationRank.classList.remove('is-visible');
-        animationPrize.classList.remove('is-visible');
-        animation.classList.add('is-active', `wish-flare-${rarity}`);
-        animation.setAttribute('aria-hidden', 'false');
-        animationRank.textContent = rarityRanks[rarity] || rarityRanks.common;
-        rankTimer = window.setTimeout(() => animationRank.classList.add('is-visible'), 700);
-        if (reward) {
-            animationPrize.setAttribute('aria-hidden', 'false');
-            animationPrizeTitle.textContent = reward.title;
-            animationPrizeCaption.textContent = reward.caption || '';
-            animationPrizeStars.textContent = rarityRanks[reward.rarity] || rarityRanks.common;
-            animationPrizeIcon.innerHTML = reward.rarity === 'rare'
-                ? '<i class="bi bi-ticket-perforated"></i>'
-                : '<i class="bi bi-stars"></i>';
-            if (reward.image_url) {
-                animationPrizeImage.src = reward.image_url;
-                animationPrizeImage.alt = reward.title;
-                animationPrizeImage.hidden = false;
-                animationPrizeIcon.hidden = true;
-            } else {
-                animationPrizeImage.hidden = true;
-                animationPrizeIcon.hidden = false;
+
+        const handleSceneClick = (event) => {
+            if (event.target.closest('#wishSkipAnimation')) return;
+            if (phase === 'fall') {
+                return;
             }
-            prizeTimer = window.setTimeout(() => animationPrize.classList.add('is-visible'), 1150);
-        }
-        playSound('meteor');
-        window.setTimeout(() => playSound('burst'), 650);
+            if (typeof stepInterrupt.current === 'function') {
+                stepInterrupt.current();
+            }
+        };
+
+        const handleKeyDown = (event) => {
+            if (event.key === 'Escape') {
+                cleanup(true);
+            } else if ((event.key === ' ' || event.key === 'Enter') && phase === 'reveal') {
+                event.preventDefault();
+                if (typeof stepInterrupt.current === 'function') {
+                    stepInterrupt.current();
+                }
+            }
+        };
+
+        cancelAnimation = () => cleanup(true);
+        scene.addEventListener('click', handleSceneClick);
+        document.addEventListener('keydown', handleKeyDown);
+
+        const runSequence = async () => {
+            const topStar = rarityStars[highestRarity] || 3;
+            const isMulti = spinCount > 1 && topStar >= 4;
+            const fallSrc = `${mediaBase}/fall/${topStar}-${isMulti ? 'multi' : 'single'}.mp4`;
+
+            animation.classList.remove('wish-flare-special', 'wish-flare-rare', 'wish-flare-common');
+            animation.classList.add(`wish-flare-${highestRarity || 'common'}`, 'is-active');
+            animation.setAttribute('aria-hidden', 'false');
+            revealStage.classList.remove('is-silhouette', 'is-revealed');
+            revealStage.setAttribute('aria-hidden', 'true');
+            revealCounter.hidden = true;
+            revealHint.hidden = true;
+
+            phase = 'fall';
+            playAudioClip('fall');
+            await playVideoClip(fallVideo, fallSrc, 7200, signal, null);
+            resetVideoElement(fallVideo);
+            if (signal.aborted) return;
+
+            phase = 'reveal';
+            const total = rewards.length;
+            const autoHoldMs = { 3: 1700, 4: 2200, 5: 2700 };
+
+            for (let i = 0; i < total; i++) {
+                if (signal.aborted) return;
+                const reward = rewards[i];
+                const star = rarityStars[reward.rarity] || 3;
+
+                populateRevealReward(reward);
+                revealStage.setAttribute('aria-hidden', 'false');
+                revealHint.hidden = true;
+
+                if (total > 1) {
+                    revealCounter.textContent = `${i + 1} / ${total}`;
+                    revealCounter.hidden = false;
+                } else {
+                    revealCounter.hidden = true;
+                }
+
+                playAudioClip(String(star));
+
+                // Phase A: Silhouette zoom-in + dyn first effect
+                revealStage.classList.remove('is-revealed');
+                revealStage.classList.add('is-silhouette');
+                await playVideoClip(dynVideo, `${mediaBase}/dyn/${star}-first.mp4`, 1600, signal, stepInterrupt);
+                if (signal.aborted) return;
+
+                // Phase B: Color flash + metadata slide-in + dyn second effect
+                revealStage.classList.remove('is-silhouette');
+                revealStage.classList.add('is-revealed');
+                await playVideoClip(dynVideo, `${mediaBase}/dyn/${star}-second.mp4`, 1300, signal, stepInterrupt);
+                resetVideoElement(dynVideo);
+                if (signal.aborted) return;
+
+                // Phase C: Settled on Genshin static sky, click or auto-advance to next
+                revealHint.textContent = i === total - 1
+                    ? 'Nhấp vào màn hình để hoàn tất'
+                    : 'Nhấp vào màn hình để xem tiếp';
+                revealHint.hidden = false;
+                await waitSkippable(autoHoldMs[star] || 1800, signal, stepInterrupt);
+            }
+
+            if (!signal.aborted) {
+                cleanup(false);
+            }
+        };
+
+        void runSequence();
     });
 
     const cardElement = (html) => {
@@ -227,10 +435,10 @@
                 while (historyGrid.children.length > 10) historyGrid.lastElementChild.remove();
             }
             if (!skipped) {
-                playSound('flip');
-                await wait(140);
-                playSound('reveal', reward.rarity);
-                await wait(270);
+                playCardTone('flip');
+                await wait(110);
+                playCardTone('reveal', reward.rarity);
+                await wait(180);
             }
         }
         const counts = rewards.reduce((total, reward) => {
@@ -245,9 +453,14 @@
     soundToggle.addEventListener('click', () => {
         soundEnabled = !soundEnabled;
         localStorage.setItem('collectorWishSound', soundEnabled ? 'on' : 'off');
+        if (!soundEnabled) stopAudioClips();
         updateSoundButton();
     });
-    skipButton?.addEventListener('click', () => finishAnimation?.());
+
+    skipButton?.addEventListener('click', (event) => {
+        event.stopPropagation();
+        cancelAnimation?.();
+    });
 
     drawButtons.forEach((button) => {
         button.addEventListener('click', async () => {
@@ -279,10 +492,7 @@
 
                 updateBalance(payload.spins_remaining, payload.points_remaining);
                 updatePity(payload.pity_remaining);
-                const featuredReward = payload.results.reduce((best, reward) => (
-                    !best || rarityOrder[reward.rarity] > rarityOrder[best.rarity] ? reward : best
-                ), null);
-                const skipped = await showAnimation(payload.highest_rarity, featuredReward);
+                const skipped = await showAnimation(payload.highest_rarity, payload.results, count);
                 resultSummary.classList.remove('text-danger');
                 await revealRewards(payload.results, skipped);
             } catch (error) {
