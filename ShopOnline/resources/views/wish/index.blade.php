@@ -77,15 +77,29 @@
 
                         <hr class="my-4">
                         <h3 class="h6 fw-bold">Đổi điểm lấy lượt</h3>
-                        <p class="small text-muted mb-3">{{ number_format((int) $settings['points_per_spin']) }} điểm = 1 lượt. Không bán lượt bằng tiền mặt.</p>
+                        @php
+                            $pointsPerSpin = max(1, (int) $settings['points_per_spin']);
+                            $maxExchangeCount = min(10, intdiv(max(0, (int) $points), $pointsPerSpin));
+                        @endphp
+                        <p class="small text-muted mb-3">
+                            {{ number_format($pointsPerSpin) }} điểm = 1 lượt. Có thể quay tiếp bao nhiêu lần tùy số lượt hiện có; mỗi đợt tối đa 10 lượt. Không bán lượt bằng tiền mặt.
+                        </p>
                         <form method="POST" action="{{ route('wish.exchange') }}" class="d-flex gap-2">
                             @csrf
                             <select class="form-select" name="spin_count" aria-label="Số lượt đổi" required>
-                                @for ($count = 1; $count <= 10; $count++)
-                                    <option value="{{ $count }}">{{ $count }} lượt ({{ number_format($count * (int) $settings['points_per_spin']) }} điểm)</option>
-                                @endfor
+                                @if ($maxExchangeCount > 0)
+                                    @for ($count = 1; $count <= $maxExchangeCount; $count++)
+                                        <option value="{{ $count }}" {{ old('spin_count', $maxExchangeCount) == $count ? 'selected' : '' }}>
+                                            {{ $count }} lượt ({{ number_format($count * $pointsPerSpin) }} điểm)
+                                        </option>
+                                    @endfor
+                                @else
+                                    <option value="" selected>Chưa đủ điểm để đổi lượt</option>
+                                @endif
                             </select>
-                            <button type="submit" class="btn btn-dark flex-shrink-0">Đổi điểm</button>
+                            <button type="submit" class="btn btn-dark flex-shrink-0" {{ $maxExchangeCount < 1 ? 'disabled' : '' }}>
+                                Đổi điểm
+                            </button>
                         </form>
 
                         <div class="wish-pity-meter mt-4">

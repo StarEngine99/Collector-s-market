@@ -236,6 +236,27 @@ class WishServiceTest extends TestCase
         app(WishService::class)->draw($this->userId, 1, $now);
     }
 
+    public function test_single_draws_can_continue_until_all_granted_spins_are_used(): void
+    {
+        $now = Carbon::parse('2026-12-09 12:00:00');
+        $this->configure(['special_percent' => 0, 'rare_percent' => 0]);
+        DB::table('wish_pity')->insert([
+            'MaNguoiDung' => $this->userId,
+            'SoLuotCoSan' => 12,
+            'SoLuotChuaTrungDacBiet' => 0,
+        ]);
+        $this->grantLedgerSpin($now, 12);
+
+        for ($draw = 0; $draw < 12; $draw++) {
+            $result = app(WishService::class)->draw($this->userId, 1, $now);
+            $this->assertSame(11 - $draw, $result['spins_remaining']);
+        }
+
+        $this->assertSame(12, DB::table('wish_history')->count());
+        $this->expectException(RuntimeException::class);
+        app(WishService::class)->draw($this->userId, 1, $now);
+    }
+
     public function test_daily_login_spin_is_granted_only_once_per_local_date(): void
     {
         $now = Carbon::parse('2026-12-09 12:00:00');
