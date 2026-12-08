@@ -1,4 +1,5 @@
 <?php
+// Xử lý nghiệp vụ quản trị và cập nhật đơn hàng.
 
 namespace App\Services;
 
@@ -14,6 +15,11 @@ use RuntimeException;
  */
 class OrderManagementService
 {
+    public function __construct(
+        private readonly LoyaltyService $loyaltyService
+    ) {
+    }
+
     /**
      * Danh sách đơn hàng có tìm kiếm, lọc theo trạng thái đơn, trạng thái thanh toán và phân trang.
      */
@@ -90,7 +96,9 @@ class OrderManagementService
      */
     public function getOrderDetailById(int $orderId): ?array
     {
-        $order = DB::table('orders')->where('MaDonHang', $orderId)->first();
+        $order = DB::table('orders')
+            ->where('MaDonHang', $orderId)
+            ->first();
         if ($order === null) {
             return null;
         }
@@ -178,8 +186,16 @@ class OrderManagementService
                     throw new RuntimeException('Đơn hàng đã bị hủy trước đó, không thể chuyển sang trạng thái khác.');
                 }
 
-                if ($oldStatus === OrderStatus::COMPLETED) {
-                    throw new RuntimeException('Đơn hàng đã hoàn tất, không thể thay đổi trạng thái.');
+                if ($oldStatus === OrderStatus::RETURNED) {
+                    throw new RuntimeException('Đơn hàng đã hoàn trả, không thể thay đổi trạng thái.');
+                }
+
+                if ($oldStatus === OrderStatus::COMPLETED && $newStatus !== OrderStatus::RETURNED) {
+                    throw new RuntimeException('Đơn hàng đã hoàn tất; chỉ có thể chuyển sang trạng thái hoàn trả.');
+                }
+
+                if ($newStatus === OrderStatus::RETURNED && $oldStatus !== OrderStatus::COMPLETED) {
+                    throw new RuntimeException('Chỉ có thể hoàn trả đơn hàng đã hoàn tất.');
                 }
 
                 $now = Carbon::now();
@@ -192,6 +208,9 @@ class OrderManagementService
                         $cancelReason ?: 'Quản trị viên hủy đơn hàng ' . $order->SoDonHang,
                         $now
                     );
+                    $this->loyaltyService->reverseOrderPoints($order, false, $now);
+                } elseif ($newStatus === OrderStatus::RETURNED) {
+                    $this->loyaltyService->reverseOrderPoints($order, true, $now);
                 }
 
                 DB::table('orders')
@@ -203,6 +222,8 @@ class OrderManagementService
 
                 // Nếu đơn hoàn tất và thanh toán COD -> tự động đánh dấu Đã thanh toán
                 if ($newStatus === OrderStatus::COMPLETED) {
+                    $this->loyaltyService->awardCompletedOrder($orderId, $now);
+
                     $payment = DB::table('payments')
                         ->where('MaDonHang', $orderId)
                         ->orderByDesc('MaThanhToan')
@@ -217,6 +238,14 @@ class OrderManagementService
                                 'NgayCapNhat' => $now,
                             ]);
                     }
+                } elseif ($newStatus === OrderStatus::RETURNED) {
+                    DB::table('payments')
+                            ->where('MaDonHang', $orderId)
+                            ->where('TrangThai', 'paid')
+                            ->update([
+                                'TrangThai' => 'refunded',
+                                'NgayCapNhat' => $now,
+                            ]);
                 }
 
                 $this->writeAuditLog(
@@ -270,11 +299,21 @@ class OrderManagementService
         }
 
         return DB::transaction(function () use ($orderId, $newPaymentStatus, $providerReference, $actorId, $ipAddress): array {
-            $order = DB::table('orders')->where('MaDonHang', $orderId)->first();
+            $order = DB::table('orders')
+                ->where('MaDonHang', $orderId)
+                ->lockForUpdate()
+                ->first();
             if ($order === null) {
                 return [
                     'status' => 'not_found',
                     'message' => 'Không tìm thấy đơn hàng.',
+                ];
+            }
+
+            if ($order->TrangThai === OrderStatus::RETURNED) {
+                return [
+                    'status' => 'error',
+                    'message' => 'Đơn hàng đã hoàn trả, không thể thay đổi trạng thái thanh toán.',
                 ];
             }
 

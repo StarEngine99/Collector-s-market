@@ -14,6 +14,7 @@ require __DIR__ . '/cart_checkout.php';
 require __DIR__ . '/admin_orders.php';
 require __DIR__ . '/account.php';
 require __DIR__ . '/admin_customers.php';
+require __DIR__ . '/admin_loyalty.php';
 
 Route::middleware(['auth', 'throttle:180,1'])
     ->prefix('mini-game/flappy')

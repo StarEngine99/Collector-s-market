@@ -1,4 +1,5 @@
 @extends('layouts.app')
+{{-- Giao diện danh sách cho thanh toán. --}}
 
 @section('title', 'Thanh toán đơn hàng - Chợ Figure & Thẻ Bài')
 
@@ -256,6 +257,31 @@
                         @enderror
                     </div>
                 </div>
+
+                <div class="card border-0 shadow-sm mt-4">
+                    <div class="card-body p-4">
+                        <h2 class="h5 fw-bold mb-2">Ưu đãi thành viên</h2>
+                        <p class="small text-muted mb-3">
+                            Hạng {{ $loyaltyQuote['tier']->TenHang }} · giảm {{ number_format((float) $loyaltyQuote['tier']->PhanTramGiam, 0, ',', '.') }}%
+                            · hiện có {{ number_format(max(0, (int) $loyaltyQuote['tier']->DiemThuong), 0, ',', '.') }} điểm.
+                        </p>
+                        <label for="DiemSuDung" class="form-label fw-semibold">Điểm muốn đổi</label>
+                        <input id="DiemSuDung"
+                               type="number"
+                               name="DiemSuDung"
+                               class="form-control @error('DiemSuDung') is-invalid @enderror"
+                               value="{{ old('DiemSuDung', 0) }}"
+                               min="0"
+                               max="{{ $loyaltyQuote['max_points'] }}"
+                               step="1">
+                        <div class="form-text">
+                            100đ/điểm, tối đa {{ number_format($loyaltyQuote['max_points'], 0, ',', '.') }} điểm (50% giá trị đơn).
+                        </div>
+                        @error('DiemSuDung')
+                            <div class="invalid-feedback">{{ $message }}</div>
+                        @enderror
+                    </div>
+                </div>
             </div>
 
             {{-- Cột Tóm tắt đơn hàng --}}
@@ -295,6 +321,18 @@
                             </span>
                         </div>
 
+                        <div class="d-flex justify-content-between mb-2 small">
+                            <span class="text-muted">Ưu đãi hạng {{ $loyaltyQuote['tier']->TenHang }}:</span>
+                            <span class="text-success fw-semibold">
+                                -{{ number_format((float) $loyaltyQuote['tier_discount'], 0, ',', '.') }} đ
+                            </span>
+                        </div>
+
+                        <div class="d-flex justify-content-between mb-3 small">
+                            <span class="text-muted">Giảm từ điểm thưởng:</span>
+                            <span id="pointsDiscountAmount" class="text-success fw-semibold">0 đ</span>
+                        </div>
+
                         <div class="d-flex justify-content-between mb-3 small">
                             <span class="text-muted">Phí vận chuyển:</span>
                             @if ((float) $summary['shipping_fee_after_discount'] <= 0)
@@ -308,8 +346,10 @@
 
                         <div class="d-flex justify-content-between align-items-baseline mb-4">
                             <span class="fw-bold">Tổng thanh toán:</span>
-                            <span class="h4 fw-bold text-danger mb-0">
-                                {{ number_format((float) $summary['total'], 0, ',', '.') }} đ
+                            <span id="checkoutTotal"
+                                  class="h4 fw-bold text-danger mb-0"
+                                  data-total="{{ (float) $loyaltyQuote['total'] }}">
+                                {{ number_format((float) $loyaltyQuote['total'], 0, ',', '.') }} đ
                             </span>
                         </div>
 
@@ -360,6 +400,21 @@
                     }
                 });
             });
+
+            const pointsInput = document.getElementById('DiemSuDung');
+            const totalElement = document.getElementById('checkoutTotal');
+            const pointsDiscountElement = document.getElementById('pointsDiscountAmount');
+            if (pointsInput && totalElement && pointsDiscountElement) {
+                const totalBeforePoints = Number(totalElement.dataset.total || 0);
+                const formatMoney = function (amount) {
+                    return new Intl.NumberFormat('vi-VN').format(amount) + ' đ';
+                };
+                pointsInput.addEventListener('input', function () {
+                    const points = Math.max(0, Math.min(Number(pointsInput.value || 0), Number(pointsInput.max || 0)));
+                    pointsDiscountElement.textContent = formatMoney(points * 100);
+                    totalElement.textContent = formatMoney(Math.max(0, totalBeforePoints - points * 100));
+                });
+            }
         })();
     </script>
 @endpush

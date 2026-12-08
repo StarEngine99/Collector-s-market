@@ -1,4 +1,5 @@
 <?php
+// Khai báo các trạng thái đơn hàng được dùng chung trong ứng dụng.
 
 namespace App\Support;
 
@@ -19,6 +20,7 @@ final class OrderStatus
     public const DELIVERING = 'delivering';   // 5. Đang giao đến bạn
     public const COMPLETED = 'completed';     // 6. Hoàn tất
     public const CANCELLED = 'cancelled';     // 7. Đã hủy
+    public const RETURNED = 'returned';       // 8. Đã hoàn trả
 
     /**
      * Danh sách trạng thái đơn hàng theo đúng thứ tự nghiệp vụ đã chốt.
@@ -35,6 +37,7 @@ final class OrderStatus
             self::DELIVERING => 'Đang giao đến bạn',
             self::COMPLETED => 'Hoàn tất',
             self::CANCELLED => 'Đã hủy',
+            self::RETURNED => 'Đã hoàn trả',
         ];
     }
 
@@ -64,6 +67,7 @@ final class OrderStatus
             self::SHIPPING, self::IN_TRANSIT, self::DELIVERING, 'shipped' => 'bg-primary',
             self::COMPLETED => 'bg-success',
             self::CANCELLED => 'bg-danger',
+            self::RETURNED => 'bg-secondary',
             default => 'bg-secondary',
         };
     }
@@ -86,7 +90,7 @@ final class OrderStatus
      */
     public static function canAdminCancel(string $status): bool
     {
-        return !in_array($status, [self::COMPLETED, self::CANCELLED], true);
+        return !in_array($status, [self::COMPLETED, self::CANCELLED, self::RETURNED], true);
     }
 
     /**

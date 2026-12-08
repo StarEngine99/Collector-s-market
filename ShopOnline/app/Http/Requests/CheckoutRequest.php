@@ -1,4 +1,5 @@
 <?php
+// Kiểm tra và xác thực dữ liệu đầu vào cho checkout.
 
 namespace App\Http\Requests;
 
@@ -43,6 +44,7 @@ class CheckoutRequest extends FormRequest
             'PhuongThuc' => ['required', Rule::in($paymentMethods)],
             'GhiChu' => ['nullable', 'string', 'max:1000'],
             'luu_dia_chi' => ['nullable', 'boolean'],
+            'DiemSuDung' => ['nullable', 'integer', 'min:0', 'max:2147483647'],
         ];
     }
 

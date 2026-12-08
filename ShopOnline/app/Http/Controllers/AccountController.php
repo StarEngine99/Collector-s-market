@@ -1,4 +1,5 @@
 <?php
+// Xử lý hồ sơ khách hàng và lịch sử đơn hàng.
 
 namespace App\Http\Controllers;
 
@@ -6,6 +7,7 @@ use App\Http\Requests\Account\ChangePasswordRequest;
 use App\Http\Requests\Account\UpdateProfileRequest;
 use App\Services\AccountAddressService;
 use App\Services\AccountService;
+use App\Services\LoyaltyService;
 use App\Services\OrderManagementService;
 use App\Support\BankTransfer;
 use App\Support\OrderStatus;
@@ -23,7 +25,8 @@ class AccountController extends Controller
     public function __construct(
         private readonly AccountAddressService $addressService,
         private readonly AccountService $accountService,
-        private readonly OrderManagementService $orderManagementService
+        private readonly OrderManagementService $orderManagementService,
+        private readonly LoyaltyService $loyaltyService
     ) {}
 
     /**
@@ -113,6 +116,7 @@ class AccountController extends Controller
 
         return view('account.index', [
             'user' => $user,
+            'loyalty' => $this->loyaltyService->accountOverview($userId),
             'avatarUrl' => $avatarUrl,
             'addresses' => $this->addressService->listForUser((int) $user->getKey()),
             'recentOrders' => $recentOrders,

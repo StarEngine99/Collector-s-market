@@ -1,4 +1,5 @@
 @extends('layouts.admin')
+{{-- Giao diện chi tiết cho trang quản trị. --}}
 
 @section('title', 'Chi tiết đơn hàng ' . $order->SoDonHang . ' - Quản trị')
 
@@ -7,7 +8,7 @@
         use App\Support\OrderStatus;
         $payMethod = $payment->PhuongThuc ?? 'cod';
         $payStatus = $payment->TrangThai ?? 'pending';
-        $isFinalState = in_array($order->TrangThai, [OrderStatus::COMPLETED, OrderStatus::CANCELLED], true);
+        $isFinalState = in_array($order->TrangThai, [OrderStatus::CANCELLED, OrderStatus::RETURNED], true);
     @endphp
 
     <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-2 mb-4">
@@ -70,6 +71,21 @@
                                     -{{ number_format((float) $order->TienGiam, 0, ',', '.') }} đ
                                 </td>
                             </tr>
+                            <tr>
+                                <td colspan="4" class="text-end">Ưu đãi hạng thành viên:</td>
+                                <td class="text-end text-success fw-semibold">
+                                    -{{ number_format((float) $order->LoyaltyDiscount, 0, ',', '.') }} đ
+                                </td>
+                            </tr>
+                            @if ((int) $order->points_redeemed > 0)
+                                <tr>
+                                    <td colspan="4" class="text-end">Điểm đã đổi:</td>
+                                    <td class="text-end text-success fw-semibold">
+                                        -{{ number_format((int) $order->points_redeemed * 100, 0, ',', '.') }} đ
+                                        ({{ number_format((int) $order->points_redeemed) }} điểm)
+                                    </td>
+                                </tr>
+                            @endif
                             <tr>
                                 <td colspan="4" class="text-end">Phí vận chuyển:</td>
                                 <td class="text-end">{{ number_format((float) $order->PhiVanChuyen, 0, ',', '.') }} đ</td>
@@ -200,6 +216,11 @@
                     </div>
 
                     @can('orders.update-status')
+                        @if ($order->TrangThai === OrderStatus::RETURNED)
+                            <div class="alert alert-secondary small mb-0">
+                                Đơn đã hoàn trả; trạng thái thanh toán không thể chỉnh sửa.
+                            </div>
+                        @else
                         <form method="POST" action="{{ route('admin.orders.payment', $order->MaDonHang) }}">
                             @csrf
                             @method('PATCH')
@@ -229,6 +250,7 @@
                                 <i class="bi bi-cash-check me-1"></i>Lưu trạng thái thanh toán
                             </button>
                         </form>
+                        @endif
                     @endcan
                 </div>
             </div>

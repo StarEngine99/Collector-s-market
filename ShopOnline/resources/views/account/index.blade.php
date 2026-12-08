@@ -1,4 +1,5 @@
 @extends('layouts.app')
+{{-- Giao diện danh sách cho tài khoản khách hàng. --}}
 
 @section('title', 'Tài khoản cá nhân | Collector\'s Market')
 
@@ -33,6 +34,70 @@
     @if(session('error'))
         <div class="alert alert-danger">{{ session('error') }}</div>
     @endif
+
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-body p-4">
+            <div class="d-flex flex-wrap justify-content-between align-items-start gap-3">
+                <div>
+                    <h2 class="h5 fw-bold mb-1">Thành viên {{ $loyalty['member']->TenHang }}</h2>
+                    <p class="text-muted mb-0">
+                        Tổng chi tiêu: {{ number_format((float) $loyalty['member']->TongChiTieu, 0, ',', '.') }} đ
+                        · Giảm giá {{ number_format((float) $loyalty['member']->PhanTramGiam, 0, ',', '.') }}%
+                    </p>
+                </div>
+                <div class="text-end">
+                    <div class="h4 fw-bold text-primary mb-0">{{ number_format((int) $loyalty['member']->DiemThuong, 0, ',', '.') }}</div>
+                    <div class="small text-muted">điểm thưởng</div>
+                </div>
+            </div>
+
+            @if ($loyalty['next_tier'])
+                <div class="d-flex justify-content-between small mt-4 mb-2">
+                    <span>Tiến độ lên {{ $loyalty['next_tier']->TenHang }}</span>
+                    <span>Còn {{ number_format((float) $loyalty['remaining'], 0, ',', '.') }} đ để lên {{ $loyalty['next_tier']->TenHang }}</span>
+                </div>
+                <div class="progress" role="progressbar"
+                     aria-label="Tiến độ lên hạng tiếp theo"
+                     aria-valuenow="{{ $loyalty['progress'] }}"
+                     aria-valuemin="0"
+                     aria-valuemax="100">
+                    <div class="progress-bar" style="width: {{ $loyalty['progress'] }}%">{{ $loyalty['progress'] }}%</div>
+                </div>
+            @else
+                <div class="small text-success mt-3">Bạn đang ở hạng thành viên cao nhất.</div>
+            @endif
+
+            <h3 class="h6 fw-bold mt-4">Lịch sử điểm thưởng</h3>
+            @if ($loyalty['logs']->isEmpty())
+                <p class="small text-muted mb-0">Chưa có giao dịch điểm.</p>
+            @else
+                <div class="table-responsive">
+                    <table class="table table-sm align-middle mb-0">
+                        <thead>
+                            <tr><th>Thời gian</th><th>Nội dung</th><th class="text-end">Thay đổi</th><th class="text-end">Số dư</th></tr>
+                        </thead>
+                        <tbody>
+                            @foreach ($loyalty['logs'] as $log)
+                                <tr>
+                                    <td class="text-nowrap">{{ $log->NgayTao }}</td>
+                                    <td>
+                                        {{ $log->GhiChu }}
+                                        @if ($log->SoDonHang)
+                                            <span class="text-muted">({{ $log->SoDonHang }})</span>
+                                        @endif
+                                    </td>
+                                    <td class="text-end {{ (int) $log->DiemThayDoi > 0 ? 'text-success' : 'text-danger' }}">
+                                        {{ (int) $log->DiemThayDoi > 0 ? '+' : '' }}{{ number_format((int) $log->DiemThayDoi, 0, ',', '.') }}
+                                    </td>
+                                    <td class="text-end">{{ number_format((int) $log->SoDuSauThayDoi, 0, ',', '.') }}</td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+            @endif
+        </div>
+    </div>
 
     <div class="row g-4">
         {{-- Thông tin cá nhân --}}

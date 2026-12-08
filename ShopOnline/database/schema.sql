@@ -484,3 +484,92 @@ SELECT r.MaVaiTro, p.MaQuyen
 FROM roles r
 JOIN permissions p ON p.TenQuyen = 'orders.view-own'
 WHERE r.TenVaiTro = 'customer';
+
+-- Loyalty tiers and point balances.
+CREATE TABLE tiers (
+    MaHang BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    TenHang VARCHAR(40) NOT NULL,
+    MocChiTieu DECIMAL(14,2) NOT NULL DEFAULT 0,
+    PhanTramGiam DECIMAL(5,2) NOT NULL DEFAULT 0,
+    ThuTu TINYINT UNSIGNED NOT NULL,
+    NgayTao TIMESTAMP NULL DEFAULT CURRENT_TIMESTAMP,
+    NgayCapNhat TIMESTAMP NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (MaHang),
+    UNIQUE KEY tiers_name_unique (TenHang),
+    UNIQUE KEY tiers_order_unique (ThuTu),
+    CONSTRAINT tiers_values_check CHECK (MocChiTieu >= 0 AND PhanTramGiam BETWEEN 0 AND 100)
+) ENGINE=InnoDB;
+
+INSERT INTO tiers (TenHang, MocChiTieu, PhanTramGiam, ThuTu)
+VALUES
+    ('Đồng', 0, 0, 1),
+    ('Bạc', 2000000, 3, 2),
+    ('Vàng', 5000000, 5, 3),
+    ('Kim cương', 10000000, 8, 4);
+
+ALTER TABLE users
+    ADD COLUMN DiemThuong BIGINT NOT NULL DEFAULT 0,
+    ADD COLUMN TongChiTieu DECIMAL(14,2) NOT NULL DEFAULT 0,
+    ADD COLUMN MaHang BIGINT UNSIGNED NULL;
+
+UPDATE users
+SET MaHang = (SELECT MaHang FROM tiers WHERE TenHang = 'Đồng')
+WHERE MaHang IS NULL;
+
+UPDATE users AS u
+SET TongChiTieu = COALESCE((
+    SELECT SUM(o.TongTien)
+    FROM orders AS o
+    WHERE o.MaNguoiDung = u.MaNguoiDung
+      AND o.TrangThai = 'completed'
+), 0);
+
+UPDATE users AS u
+SET MaHang = (
+    SELECT t.MaHang
+    FROM tiers AS t
+    WHERE t.MocChiTieu <= u.TongChiTieu
+    ORDER BY t.MocChiTieu DESC
+    LIMIT 1
+);
+
+ALTER TABLE users
+    ADD CONSTRAINT users_tier_fk FOREIGN KEY (MaHang) REFERENCES tiers (MaHang) ON DELETE SET NULL;
+
+ALTER TABLE orders
+    ADD COLUMN LoyaltyDiscount DECIMAL(12,2) NOT NULL DEFAULT 0,
+    ADD COLUMN points_given INT UNSIGNED NULL,
+    ADD COLUMN points_redeemed INT UNSIGNED NOT NULL DEFAULT 0;
+
+ALTER TABLE orders DROP CHECK orders_status_check;
+ALTER TABLE orders
+    ADD CONSTRAINT orders_status_check
+    CHECK (TrangThai IN (
+        'preparing', 'prepared', 'shipping', 'in_transit', 'delivering',
+        'completed', 'cancelled', 'returned',
+        'pending', 'confirmed', 'processing', 'shipped'
+    ));
+
+CREATE TABLE point_logs (
+    MaLog BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    MaNguoiDung BIGINT UNSIGNED NOT NULL,
+    MaDonHang BIGINT UNSIGNED NULL,
+    LoaiThayDoi VARCHAR(40) NOT NULL,
+    DiemThayDoi BIGINT NOT NULL,
+    SoDuSauThayDoi BIGINT NOT NULL,
+    GhiChu VARCHAR(255) NULL,
+    NgayTao TIMESTAMP NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (MaLog),
+    KEY point_logs_user_index (MaNguoiDung, MaLog),
+    CONSTRAINT point_logs_user_fk FOREIGN KEY (MaNguoiDung) REFERENCES users (MaNguoiDung) ON DELETE CASCADE,
+    CONSTRAINT point_logs_order_fk FOREIGN KEY (MaDonHang) REFERENCES orders (MaDonHang) ON DELETE SET NULL
+) ENGINE=InnoDB;
+
+INSERT IGNORE INTO permissions (TenQuyen, TenHienThi)
+VALUES ('loyalty.manage', 'Quản lý hạng thành viên và điểm thưởng');
+
+INSERT IGNORE INTO role_permissions (MaVaiTro, MaQuyen)
+SELECT r.MaVaiTro, p.MaQuyen
+FROM roles r
+JOIN permissions p ON p.TenQuyen = 'loyalty.manage'
+WHERE r.TenVaiTro = 'administrator';

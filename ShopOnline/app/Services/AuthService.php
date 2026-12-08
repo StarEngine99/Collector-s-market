@@ -1,4 +1,5 @@
 <?php
+// Xử lý nghiệp vụ xác thực và tài khoản người dùng.
 
 namespace App\Services;
 
@@ -31,6 +32,10 @@ class AuthService
         return DB::transaction(function () use ($data, $guestSessionKey): int {
             $now = Carbon::now();
             $email = mb_strtolower(trim((string) $data['Email']));
+            $bronzeTierId = DB::table('tiers')->where('TenHang', 'Đồng')->value('MaHang');
+            if ($bronzeTierId === null) {
+                throw new \RuntimeException('Chưa cấu hình hạng thành viên Đồng.');
+            }
 
             $userId = (int) DB::table('users')->insertGetId([
                 'HoTen' => trim((string) $data['HoTen']),
@@ -38,6 +43,7 @@ class AuthService
                 'SoDienThoai' => !empty($data['SoDienThoai']) ? trim((string) $data['SoDienThoai']) : null,
                 'MatKhau' => Hash::make((string) $data['MatKhau']),
                 'TrangThai' => 'active',
+                'MaHang' => $bronzeTierId,
                 'NgayTao' => $now,
                 'NgayCapNhat' => $now,
             ]);

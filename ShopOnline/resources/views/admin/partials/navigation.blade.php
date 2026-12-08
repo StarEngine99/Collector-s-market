@@ -1,4 +1,5 @@
 <div class="px-3 py-2 text-uppercase small fw-semibold admin-nav-heading">Tổng quan</div>
+{{-- Giao diện thành phần cho trang quản trị. --}}
 @can('users.manage')
     <a href="{{ route('admin.dashboard') }}"
        class="list-group-item list-group-item-action border-0 admin-nav-link {{ request()->routeIs('admin.dashboard') ? 'active' : '' }}">
@@ -17,6 +18,12 @@
     <a href="{{ route('admin.customers.index') }}"
        class="list-group-item list-group-item-action border-0 admin-nav-link {{ request()->routeIs('admin.customers.*') ? 'active' : '' }}">
         <i class="bi bi-people me-2"></i> Khách hàng
+    </a>
+@endcan
+@can('loyalty.manage')
+    <a href="{{ route('admin.loyalty.index') }}"
+       class="list-group-item list-group-item-action border-0 admin-nav-link {{ request()->routeIs('admin.loyalty.*') ? 'active' : '' }}">
+        <i class="bi bi-award me-2"></i> Hạng &amp; điểm thưởng
     </a>
 @endcan
 @can('products.view')

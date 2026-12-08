@@ -1,4 +1,5 @@
 @extends('layouts.app')
+{{-- Giao diện chi tiết cho tài khoản khách hàng. --}}
 
 @section('title', 'Chi tiết đơn hàng ' . $order->SoDonHang . ' | Collector\'s Market')
 
@@ -187,6 +188,16 @@
                                     </td>
                                     <td class="text-end pe-4 text-success">-{{ number_format($order->SoTienGiamGia, 0, ',', '.') }} đ</td>
                                 </tr>
+                                <tr>
+                                    <td colspan="3" class="text-end ps-4">Ưu đãi hạng thành viên:</td>
+                                    <td class="text-end pe-4 text-success">-{{ number_format((float) $order->LoyaltyDiscount, 0, ',', '.') }} đ</td>
+                                </tr>
+                                @if ((int) $order->points_redeemed > 0)
+                                    <tr>
+                                        <td colspan="3" class="text-end ps-4">Điểm đã đổi ({{ number_format((int) $order->points_redeemed) }} điểm):</td>
+                                        <td class="text-end pe-4 text-success">-{{ number_format((int) $order->points_redeemed * 100, 0, ',', '.') }} đ</td>
+                                    </tr>
+                                @endif
                                 <tr>
                                     <td colspan="3" class="text-end ps-4">Phí vận chuyển:</td>
                                     <td class="text-end pe-4">{{ number_format($order->PhiVanChuyen, 0, ',', '.') }} đ</td>

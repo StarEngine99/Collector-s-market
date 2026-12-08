@@ -1,4 +1,5 @@
 <?php
+// Xử lý nghiệp vụ tạo đơn, thanh toán và cập nhật tồn kho.
 
 namespace App\Services;
 
@@ -21,7 +22,8 @@ class CheckoutService
     public function __construct(
         private readonly CartService $cartService,
         private readonly ProductPresentationService $productPresentation,
-        private readonly CouponManagementService $couponService
+        private readonly CouponManagementService $couponService,
+        private readonly LoyaltyService $loyaltyService
     ) {
     }
 
@@ -53,7 +55,17 @@ class CheckoutService
         ?string $shippingCouponCode = null
     ): array {
         try {
+            // Toàn bộ thao tác tạo đơn nằm trong transaction để lỗi giữa chừng không lưu dữ liệu dở dang.
             $order = DB::transaction(function () use ($userId, $sessionKey, $data, $couponCode, $shippingCouponCode): object {
+                $user = DB::table('users')
+                    ->where('MaNguoiDung', $userId)
+                    ->lockForUpdate()
+                    ->first();
+
+                if ($user === null) {
+                    throw new RuntimeException('Không tìm thấy tài khoản khách hàng.');
+                }
+
                 $cart = $this->cartService->resolveCart($userId, $sessionKey, false);
                 if ($cart === null) {
                     throw new RuntimeException('Giỏ hàng của bạn đang trống.');
@@ -184,8 +196,16 @@ class CheckoutService
                 }
 
                 $shippingFeeAfterDiscount = max(0.0, round($shippingFee - $shippingDiscountAmount, 2));
-                $total = max(0.0, round($subtotal - $discountAmount + $shippingFeeAfterDiscount, 2));
+                $loyalty = $this->loyaltyService->quoteCheckout(
+                    $this->loyaltyService->checkoutInfo($userId),
+                    $subtotal,
+                    $discountAmount,
+                    $shippingFeeAfterDiscount,
+                    (int) ($data['DiemSuDung'] ?? 0)
+                );
+                $total = $loyalty['total'];
 
+                // Lưu/chọn địa chỉ giao hàng rồi tạo mã đơn duy nhất cho đơn mới.
                 $addressId = $this->resolveOrderAddress($userId, $data, $now);
                 $fullAddress = sprintf(
                     '%s, %s, %s, %s',
@@ -208,13 +228,23 @@ class CheckoutService
                     'DiaChiGiaoHang' => $fullAddress,
                     'TamTinh' => $subtotal,
                     'TienGiam' => $discountAmount,
+                    'LoyaltyDiscount' => $loyalty['tier_discount'],
                     'PhiVanChuyen' => $shippingFeeAfterDiscount,
                     'TongTien' => $total,
+                    'points_given' => null,
+                    'points_redeemed' => $loyalty['points_redeemed'],
                     'GhiChu' => !empty($data['GhiChu']) ? trim((string) $data['GhiChu']) : null,
                     'DatLuc' => $now,
                     'NgayTao' => $now,
                     'NgayCapNhat' => $now,
                 ]);
+
+                $this->loyaltyService->redeemPoints(
+                    $userId,
+                    $orderId,
+                    $loyalty['points_redeemed'],
+                    $now
+                );
 
                 foreach ($orderItemsPayload as $itemRow) {
                     $itemRow['MaDonHang'] = $orderId;
@@ -236,6 +266,7 @@ class CheckoutService
                     ]);
                 }
 
+                // Ghi nhận mã giảm giá đã dùng và tạo thanh toán ở trạng thái chờ.
                 if ($couponId !== null) {
                     DB::table('coupons')
                         ->where('MaPhieuGiamGia', $couponId)
@@ -277,6 +308,7 @@ class CheckoutService
 
                 DB::table('cart_items')->where('MaGioHang', $cart->MaGioHang)->delete();
 
+                // Chỉ xóa giỏ sau khi đơn, chi tiết, tồn kho và thanh toán đã được ghi thành công.
                 return DB::table('orders')->where('MaDonHang', $orderId)->first();
             });
 

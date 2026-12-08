@@ -1,10 +1,12 @@
 <?php
+// Điều phối thanh toán, tạo đơn và trang xác nhận đơn hàng.
 
 namespace App\Http\Controllers;
 
 use App\Http\Requests\CheckoutRequest;
 use App\Services\CartService;
 use App\Services\CheckoutService;
+use App\Services\LoyaltyService;
 use App\Support\BankTransfer;
 use App\Support\VietQr;
 use Illuminate\Http\RedirectResponse;
@@ -22,7 +24,8 @@ class CheckoutController extends Controller
 
     public function __construct(
         private readonly CartService $cartService,
-        private readonly CheckoutService $checkoutService
+        private readonly CheckoutService $checkoutService,
+        private readonly LoyaltyService $loyaltyService
     ) {
     }
 
@@ -61,6 +64,12 @@ class CheckoutController extends Controller
         $addresses = $this->checkoutService->getUserAddresses($userId);
         $defaultAddress = $addresses->firstWhere('MacDinh', 1) ?? $addresses->first();
         $bankTransferConfig = config('storefront.bank_transfer', []);
+        $loyaltyQuote = $this->loyaltyService->quoteCheckout(
+            $this->loyaltyService->checkoutInfo($userId),
+            (float) $summary['subtotal'],
+            (float) $summary['discount_amount'],
+            (float) $summary['shipping_fee_after_discount']
+        );
 
         return view('checkout.index', [
             'user' => $user,
@@ -69,6 +78,7 @@ class CheckoutController extends Controller
             'defaultAddress' => $defaultAddress,
             'bankTransferConfig' => $bankTransferConfig,
             'bankTransferConfigured' => BankTransfer::isConfigured($bankTransferConfig),
+            'loyaltyQuote' => $loyaltyQuote,
         ]);
     }
 

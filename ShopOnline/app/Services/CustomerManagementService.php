@@ -1,4 +1,5 @@
 <?php
+// Xử lý nghiệp vụ liên quan đến customer Management.
 
 namespace App\Services;
 
@@ -31,8 +32,8 @@ class CustomerManagementService
             ->selectRaw('
                 MaNguoiDung,
                 COUNT(*) AS TongSoDon,
-                COALESCE(SUM(CASE WHEN TrangThai <> ? THEN TongTien ELSE 0 END), 0) AS TongChiTieu
-            ', [OrderStatus::CANCELLED])
+                COALESCE(SUM(CASE WHEN TrangThai = ? THEN TongTien ELSE 0 END), 0) AS TongChiTieu
+            ', [OrderStatus::COMPLETED])
             ->groupBy('MaNguoiDung');
 
         $query = $this->manageableCustomerQuery()
@@ -123,7 +124,7 @@ class CustomerManagementService
         $completedOrders = $orders->where('TrangThai', OrderStatus::COMPLETED)->count();
         $cancelledOrders = $orders->where('TrangThai', OrderStatus::CANCELLED)->count();
         $totalSpent = (float) $orders
-            ->where('TrangThai', '!=', OrderStatus::CANCELLED)
+            ->where('TrangThai', OrderStatus::COMPLETED)
             ->sum('TongThanhToan');
 
         return [
@@ -165,6 +166,11 @@ class CustomerManagementService
                 throw new RuntimeException('Không tìm thấy vai trò customer để gán cho tài khoản mới.');
             }
 
+            $bronzeTierId = DB::table('tiers')->where('TenHang', 'Đồng')->value('MaHang');
+            if ($bronzeTierId === null) {
+                throw new RuntimeException('Chưa cấu hình hạng thành viên Đồng.');
+            }
+
             $now = now();
             $customerId = (int) DB::table('users')->insertGetId([
                 'HoTen' => trim((string) $data['HoTen']),
@@ -172,6 +178,7 @@ class CustomerManagementService
                 'SoDienThoai' => ! empty($data['SoDienThoai']) ? trim((string) $data['SoDienThoai']) : null,
                 'MatKhau' => Hash::make((string) $data['MatKhau']),
                 'TrangThai' => 'active',
+                'MaHang' => $bronzeTierId,
                 'NgayTao' => $now,
                 'NgayCapNhat' => $now,
             ]);

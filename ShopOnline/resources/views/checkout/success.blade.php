@@ -1,4 +1,5 @@
 @extends('layouts.app')
+{{-- Giao diện xác nhận thành công cho thanh toán. --}}
 
 @section('title', 'Đặt hàng thành công - Chợ Figure & Thẻ Bài')
 
@@ -147,6 +148,18 @@
                                             Giảm giá {{ $coupon ? '(' . $coupon->MaUuDai . ')' : '' }}:
                                         </td>
                                         <td class="text-end text-success">-{{ number_format((float) $order->TienGiam, 0, ',', '.') }} đ</td>
+                                    </tr>
+                                @endif
+                                @if ((float) $order->LoyaltyDiscount > 0)
+                                    <tr>
+                                        <td colspan="3" class="text-end text-muted">Ưu đãi hạng thành viên:</td>
+                                        <td class="text-end text-success">-{{ number_format((float) $order->LoyaltyDiscount, 0, ',', '.') }} đ</td>
+                                    </tr>
+                                @endif
+                                @if ((int) $order->points_redeemed > 0)
+                                    <tr>
+                                        <td colspan="3" class="text-end text-muted">Điểm đã đổi ({{ number_format((int) $order->points_redeemed) }} điểm):</td>
+                                        <td class="text-end text-success">-{{ number_format((int) $order->points_redeemed * 100, 0, ',', '.') }} đ</td>
                                     </tr>
                                 @endif
                                 <tr>
