@@ -7,9 +7,19 @@
 @endpush
 
 @section('content')
+    @php
+        $pointsPerSpin = max(1, (int) $settings['points_per_spin']);
+        $maxExchangeCount = min(10, intdiv(max(0, (int) $points), $pointsPerSpin));
+        $canDrawOne = $spins >= 1 || $points >= $pointsPerSpin;
+        $missingForTen = max(0, 10 - $spins);
+        $canDrawTen = $missingForTen === 0 || $points >= $missingForTen * $pointsPerSpin;
+    @endphp
+
     <section class="wish-page" id="wishExperience"
              data-draw-url="{{ route('wish.draw') }}"
              data-spin-count="{{ $spins }}"
+             data-point-balance="{{ $points }}"
+             data-points-per-spin="{{ $pointsPerSpin }}"
              data-pity-remaining="{{ $pity_remaining }}"
              data-pity-threshold="{{ $settings['pity_threshold'] }}">
         <div class="wish-hero rounded-4 p-4 p-lg-5 mb-4">
@@ -36,7 +46,7 @@
                 <div class="wish-stat-card h-100">
                     <span class="text-muted small">Lượt hiện có</span>
                     <strong id="wishSpinBalance">{{ number_format($spins) }}</strong>
-                    <span class="small text-muted">Điểm thưởng: {{ number_format($points) }} · Nhận lượt khi đăng nhập, mua hàng hoàn tất hoặc đổi điểm.</span>
+                    <span class="small text-muted">Điểm thưởng: <span id="wishPointBalance">{{ number_format($points) }}</span> · Nhận lượt khi đăng nhập, mua hàng hoàn tất hoặc đổi điểm.</span>
                 </div>
             </div>
             <div class="col-md-4">
@@ -67,20 +77,34 @@
                         </div>
 
                         <div class="wish-spin-actions d-grid gap-2">
-                            <button type="button" class="btn btn-primary btn-lg" data-wish-draw="1" {{ $spins < 1 ? 'disabled' : '' }}>
-                                <i class="bi bi-stars me-1"></i> Quay 1
+                            <button type="button" class="btn btn-primary btn-lg" data-wish-draw="1"
+                                    data-wish-exchange-missing="{{ $spins < 1 ? 'true' : 'false' }}"
+                                    {{ $canDrawOne ? '' : 'disabled' }}>
+                                <i class="bi bi-stars me-1"></i><span data-wish-draw-label>
+                                    {{ $spins < 1 ? 'Đổi ' . number_format($pointsPerSpin) . ' điểm & quay 1' : 'Quay 1' }}
+                                </span>
                             </button>
-                            <button type="button" class="btn btn-outline-primary btn-lg" data-wish-draw="10" {{ $spins < 10 ? 'disabled' : '' }}>
-                                <i class="bi bi-stars me-1"></i> Quay 10
+                            <button type="button" class="btn btn-outline-primary btn-lg" data-wish-draw="10"
+                                    data-wish-exchange-missing="{{ $spins < 10 ? 'true' : 'false' }}"
+                                    {{ $canDrawTen ? '' : 'disabled' }}>
+                                <i class="bi bi-stars me-1"></i><span data-wish-draw-label>
+                                    {{ $spins < 10
+                                        ? 'Đổi ' . number_format($missingForTen * $pointsPerSpin) . ' điểm & quay 10'
+                                        : 'Quay 10' }}
+                                </span>
                             </button>
                         </div>
 
+                        @if ($spins < 1 && $points >= $pointsPerSpin)
+                            <div class="alert alert-info py-2 px-3 small mt-3 mb-0" role="status">
+                                Bạn chưa có lượt. Bấm “Đổi {{ number_format($pointsPerSpin) }} điểm &amp; quay 1” để đổi điểm và quay ngay.
+                            </div>
+                        @elseif ($spins < 1)
+                            <div class="text-muted small mt-3" role="status">Bạn chưa có lượt hoặc chưa đủ điểm; đổi điểm hoặc nhận lượt miễn phí để bắt đầu.</div>
+                        @endif
+
                         <hr class="my-4">
                         <h3 class="h6 fw-bold">Đổi điểm lấy lượt</h3>
-                        @php
-                            $pointsPerSpin = max(1, (int) $settings['points_per_spin']);
-                            $maxExchangeCount = min(10, intdiv(max(0, (int) $points), $pointsPerSpin));
-                        @endphp
                         <p class="small text-muted mb-3">
                             {{ number_format($pointsPerSpin) }} điểm = 1 lượt. Có thể quay tiếp bao nhiêu lần tùy số lượt hiện có; mỗi đợt tối đa 10 lượt. Không bán lượt bằng tiền mặt.
                         </p>

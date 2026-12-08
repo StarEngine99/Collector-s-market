@@ -176,17 +176,32 @@ class WishService
     }
 
     /**
-     * @return array{spins_remaining: int, pity_remaining: int, results: array<int, array<string, mixed>>, highest_rarity: string}
+     * @return array{spins_remaining: int, points_remaining: int, pity_remaining: int, results: array<int, array<string, mixed>>, highest_rarity: string}
      */
-    public function draw(int $userId, int $spinCount, Carbon $now): array
+    public function draw(int $userId, int $spinCount, Carbon $now, bool $exchangeMissingPoints = false): array
     {
         if (! in_array($spinCount, [1, 10], true)) {
             throw new RuntimeException('Chỉ có thể quay 1 lần hoặc 10 lần.');
         }
 
-        return DB::transaction(function () use ($userId, $spinCount, $now): array {
+        return DB::transaction(function () use ($userId, $spinCount, $now, $exchangeMissingPoints): array {
             $this->lockUser($userId);
             $pity = $this->lockPity($userId, $now);
+            $settings = $this->settings();
+
+            if ($exchangeMissingPoints && (int) $pity->SoLuotCoSan < $spinCount) {
+                $missingSpins = $spinCount - (int) $pity->SoLuotCoSan;
+                $pointsCost = (int) $settings['points_per_spin'] * $missingSpins;
+                $this->loyaltyService->redeemWishPoints($userId, $pointsCost, $now);
+                $granted = $this->grantSpins($userId, $pity, 'points', (string) Str::uuid(), $missingSpins, $now);
+
+                if ($granted !== $missingSpins) {
+                    throw new RuntimeException('Không thể cấp lượt cầu nguyện sau khi đổi điểm.');
+                }
+
+                $pity->SoLuotCoSan = (int) $pity->SoLuotCoSan + $granted;
+            }
+
             if ((int) $pity->SoLuotCoSan < $spinCount) {
                 throw new RuntimeException('Bạn không đủ lượt cầu nguyện.');
             }
@@ -218,7 +233,6 @@ class WishService
                 throw new RuntimeException('Sổ cấp lượt không đủ để thực hiện lượt quay.');
             }
 
-            $settings = $this->settings();
             $pityCount = (int) $pity->SoLuotChuaTrungDacBiet;
             $batchId = (string) Str::uuid();
             $results = [];
@@ -304,6 +318,7 @@ class WishService
 
             return [
                 'spins_remaining' => $spinsRemaining,
+                'points_remaining' => (int) DB::table('users')->where('MaNguoiDung', $userId)->value('DiemThuong'),
                 'pity_remaining' => max(0, (int) $settings['pity_threshold'] - $pityCount),
                 'results' => $results,
                 'highest_rarity' => $highestRarity,

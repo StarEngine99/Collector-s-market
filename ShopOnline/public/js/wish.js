@@ -3,6 +3,7 @@
     if (!experience) return;
 
     const spinBalance = document.getElementById('wishSpinBalance');
+    const pointBalance = document.getElementById('wishPointBalance');
     const pityRemaining = document.getElementById('wishPityRemaining');
     const pityMessage = document.getElementById('wishPityMessage');
     const resultGrid = document.getElementById('wishResultGrid');
@@ -13,6 +14,7 @@
     const soundToggle = document.getElementById('wishSoundToggle');
     const drawButtons = [...document.querySelectorAll('[data-wish-draw]')];
     const pityThreshold = Number(experience.dataset.pityThreshold);
+    const pointsPerSpin = Number(experience.dataset.pointsPerSpin);
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     let soundEnabled = localStorage.getItem('collectorWishSound') !== 'off';
     let audioContext = null;
@@ -77,12 +79,35 @@
         }
     };
 
-    const updateBalance = (value) => {
-        spinBalance.textContent = new Intl.NumberFormat('vi-VN').format(value);
+    const updateDrawAvailability = () => {
+        const spins = Number(experience.dataset.spinCount);
+        const points = Number(experience.dataset.pointBalance);
+
         drawButtons.forEach((button) => {
-            button.disabled = Number(button.dataset.wishDraw) > value;
+            const count = Number(button.dataset.wishDraw);
+            const missing = Math.max(0, count - spins);
+            const cost = missing * pointsPerSpin;
+            const exchangeMissing = missing > 0;
+            const label = button.querySelector('[data-wish-draw-label]');
+
+            button.dataset.wishExchangeMissing = exchangeMissing ? 'true' : 'false';
+            button.disabled = points < cost;
+            if (label) {
+                label.textContent = exchangeMissing
+                    ? `Đổi ${new Intl.NumberFormat('vi-VN').format(cost)} điểm & quay ${count}`
+                    : `Quay ${count}`;
+            }
         });
-        experience.dataset.spinCount = value;
+    };
+
+    const updateBalance = (spins, points) => {
+        const spinValue = Math.max(0, Number(spins));
+        const pointsValue = Math.max(0, Number(points));
+        spinBalance.textContent = new Intl.NumberFormat('vi-VN').format(spinValue);
+        pointBalance.textContent = new Intl.NumberFormat('vi-VN').format(pointsValue);
+        experience.dataset.spinCount = spinValue;
+        experience.dataset.pointBalance = pointsValue;
+        updateDrawAvailability();
     };
 
     const updatePity = (remaining) => {
@@ -193,12 +218,15 @@
                         'Content-Type': 'application/json',
                         'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
                     },
-                    body: JSON.stringify({ spin_count: count }),
+                    body: JSON.stringify({
+                        spin_count: count,
+                        exchange_missing: button.dataset.wishExchangeMissing === 'true',
+                    }),
                 });
                 const payload = await response.json();
                 if (!response.ok) throw new Error(payload.message || 'Không thể thực hiện lượt quay.');
 
-                updateBalance(payload.spins_remaining);
+                updateBalance(payload.spins_remaining, payload.points_remaining);
                 updatePity(payload.pity_remaining);
                 const skipped = await showAnimation(payload.highest_rarity);
                 resultSummary.classList.remove('text-danger');
@@ -208,12 +236,11 @@
                 resultSummary.classList.add('text-danger');
             } finally {
                 drawing = false;
-                drawButtons.forEach((item) => {
-                    item.disabled = Number(item.dataset.wishDraw) > Number(experience.dataset.spinCount);
-                });
+                updateDrawAvailability();
             }
         });
     });
 
     updateSoundButton();
+    updateDrawAvailability();
 })();

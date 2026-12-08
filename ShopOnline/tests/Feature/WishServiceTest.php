@@ -257,6 +257,62 @@ class WishServiceTest extends TestCase
         app(WishService::class)->draw($this->userId, 1, $now);
     }
 
+    public function test_draw_can_atomically_exchange_points_for_missing_spins(): void
+    {
+        $now = Carbon::parse('2026-12-09 12:00:00');
+        $this->configure(['special_percent' => 0, 'rare_percent' => 0]);
+        DB::table('wish_pity')->insert([
+            'MaNguoiDung' => $this->userId,
+            'SoLuotCoSan' => 2,
+            'SoLuotChuaTrungDacBiet' => 0,
+        ]);
+        DB::table('wish_spin_grants')->insert([
+            'MaNguoiDung' => $this->userId,
+            'LoaiNguon' => 'daily_login',
+            'MaNguon' => '2026-12-09',
+            'SoLuotDuocCap' => 2,
+            'SoLuotConLai' => 2,
+            'SoLuotThuHoi' => 0,
+            'NgayTao' => $now,
+        ]);
+
+        $result = app(WishService::class)->draw($this->userId, 10, $now, true);
+
+        $this->assertSame(0, $result['spins_remaining']);
+        $this->assertSame(320, $result['points_remaining']);
+        $this->assertSame(320, (int) DB::table('users')->where('MaNguoiDung', $this->userId)->value('DiemThuong'));
+        $this->assertSame(10, DB::table('wish_history')->count());
+        $this->assertDatabaseHas('point_logs', [
+            'MaNguoiDung' => $this->userId,
+            'MaDonHang' => null,
+            'DiemThayDoi' => -1280,
+        ]);
+        $this->assertDatabaseHas('wish_spin_grants', [
+            'MaNguoiDung' => $this->userId,
+            'LoaiNguon' => 'points',
+            'SoLuotDuocCap' => 8,
+            'SoLuotConLai' => 0,
+        ]);
+    }
+
+    public function test_auto_exchange_does_not_charge_or_grant_spins_when_points_are_insufficient(): void
+    {
+        $now = Carbon::parse('2026-12-09 12:00:00');
+        DB::table('users')->where('MaNguoiDung', $this->userId)->update(['DiemThuong' => 159]);
+
+        try {
+            app(WishService::class)->draw($this->userId, 1, $now, true);
+            $this->fail('Expected point redemption to fail.');
+        } catch (RuntimeException) {
+            // Insufficient points must leave the account and draw ledger untouched.
+        }
+
+        $this->assertSame(159, (int) DB::table('users')->where('MaNguoiDung', $this->userId)->value('DiemThuong'));
+        $this->assertSame(0, DB::table('wish_history')->count());
+        $this->assertSame(0, DB::table('wish_spin_grants')->count());
+        $this->assertSame(0, DB::table('point_logs')->count());
+    }
+
     public function test_daily_login_spin_is_granted_only_once_per_local_date(): void
     {
         $now = Carbon::parse('2026-12-09 12:00:00');

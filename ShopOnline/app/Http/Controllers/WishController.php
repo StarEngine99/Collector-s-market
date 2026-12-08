@@ -59,13 +59,15 @@ class WishController extends Controller
         abort_if($user === null || $user->isLocked(), 403);
         $validated = $request->validate([
             'spin_count' => ['required', 'integer', 'in:1,10'],
+            'exchange_missing' => ['sometimes', 'boolean'],
         ]);
 
         try {
             $result = $this->wishService->draw(
                 (int) $user->getKey(),
                 (int) $validated['spin_count'],
-                Carbon::now()
+                Carbon::now(),
+                (bool) ($validated['exchange_missing'] ?? false)
             );
         } catch (RuntimeException $exception) {
             return response()->json(['message' => $exception->getMessage()], 422);
