@@ -11,6 +11,12 @@
     const resultSummary = document.getElementById('wishResultSummary');
     const animation = document.getElementById('wishAnimation');
     const animationRank = document.getElementById('wishAnimationRank');
+    const animationPrize = document.getElementById('wishAnimationPrize');
+    const animationPrizeImage = document.getElementById('wishAnimationPrizeImage');
+    const animationPrizeIcon = document.getElementById('wishAnimationPrizeIcon');
+    const animationPrizeStars = document.getElementById('wishAnimationPrizeStars');
+    const animationPrizeTitle = document.getElementById('wishAnimationPrizeTitle');
+    const animationPrizeCaption = document.getElementById('wishAnimationPrizeCaption');
     const skipButton = document.getElementById('wishSkipAnimation');
     const soundToggle = document.getElementById('wishSoundToggle');
     const drawButtons = [...document.querySelectorAll('[data-wish-draw]')];
@@ -21,6 +27,7 @@
     let audioContext = null;
     let finishAnimation = null;
     let rankTimer = null;
+    let prizeTimer = null;
     let drawing = false;
 
     const rarityOrder = { common: 0, rare: 1, special: 2 };
@@ -132,7 +139,7 @@
         }
     };
 
-    const showAnimation = (rarity) => new Promise((resolve) => {
+    const showAnimation = (rarity, reward) => new Promise((resolve) => {
         if (!animation || reducedMotion) {
             resolve(true);
             return;
@@ -145,21 +152,51 @@
             skipped = wasSkipped;
             window.clearTimeout(timer);
             window.clearTimeout(rankTimer);
+            window.clearTimeout(prizeTimer);
             rankTimer = null;
+            prizeTimer = null;
             animation.classList.remove('is-active', 'wish-flare-special', 'wish-flare-rare', 'wish-flare-common');
             animationRank.classList.remove('is-visible');
+            animationPrize.classList.remove('is-visible');
             animationRank.textContent = '';
+            animationPrizeTitle.textContent = '';
+            animationPrizeCaption.textContent = '';
+            animationPrizeStars.textContent = '';
+            animationPrizeImage.hidden = true;
+            animationPrizeImage.removeAttribute('src');
+            animationPrizeIcon.hidden = false;
+            animationPrize.setAttribute('aria-hidden', 'true');
             animation.setAttribute('aria-hidden', 'true');
             finishAnimation = null;
             resolve(skipped);
         };
-        const timer = window.setTimeout(() => finish(), 1550);
+        const timer = window.setTimeout(() => finish(), 2500);
         finishAnimation = () => finish(true);
         animationRank.classList.remove('is-visible');
+        animationPrize.classList.remove('is-visible');
         animation.classList.add('is-active', `wish-flare-${rarity}`);
         animation.setAttribute('aria-hidden', 'false');
         animationRank.textContent = rarityRanks[rarity] || rarityRanks.common;
         rankTimer = window.setTimeout(() => animationRank.classList.add('is-visible'), 700);
+        if (reward) {
+            animationPrize.setAttribute('aria-hidden', 'false');
+            animationPrizeTitle.textContent = reward.title;
+            animationPrizeCaption.textContent = reward.caption || '';
+            animationPrizeStars.textContent = rarityRanks[reward.rarity] || rarityRanks.common;
+            animationPrizeIcon.innerHTML = reward.rarity === 'rare'
+                ? '<i class="bi bi-ticket-perforated"></i>'
+                : '<i class="bi bi-stars"></i>';
+            if (reward.image_url) {
+                animationPrizeImage.src = reward.image_url;
+                animationPrizeImage.alt = reward.title;
+                animationPrizeImage.hidden = false;
+                animationPrizeIcon.hidden = true;
+            } else {
+                animationPrizeImage.hidden = true;
+                animationPrizeIcon.hidden = false;
+            }
+            prizeTimer = window.setTimeout(() => animationPrize.classList.add('is-visible'), 1150);
+        }
         playSound('meteor');
         window.setTimeout(() => playSound('burst'), 650);
     });
@@ -242,7 +279,10 @@
 
                 updateBalance(payload.spins_remaining, payload.points_remaining);
                 updatePity(payload.pity_remaining);
-                const skipped = await showAnimation(payload.highest_rarity);
+                const featuredReward = payload.results.reduce((best, reward) => (
+                    !best || rarityOrder[reward.rarity] > rarityOrder[best.rarity] ? reward : best
+                ), null);
+                const skipped = await showAnimation(payload.highest_rarity, featuredReward);
                 resultSummary.classList.remove('text-danger');
                 await revealRewards(payload.results, skipped);
             } catch (error) {

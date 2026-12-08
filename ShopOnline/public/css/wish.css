@@ -332,6 +332,76 @@
     transform: translateY(0) scale(1);
 }
 
+.wish-animation__prize {
+    position: absolute;
+    z-index: 5;
+    top: 34%;
+    left: 50%;
+    display: grid;
+    width: min(90vw, 560px);
+    grid-template-columns: 128px minmax(0, 1fr);
+    gap: 1rem;
+    align-items: center;
+    padding: 1rem;
+    border: 1px solid rgba(255, 255, 255, .72);
+    border-radius: 1rem;
+    background: rgba(13, 30, 66, .72);
+    box-shadow: 0 1rem 3rem rgba(2, 6, 23, .35), 0 0 36px color-mix(in srgb, var(--wish-flare) 55%, transparent);
+    opacity: 0;
+    pointer-events: none;
+    transform: translate(-50%, 18px) scale(.94);
+    transition: opacity .4s ease, transform .4s ease;
+}
+
+.wish-animation__prize.is-visible {
+    opacity: 1;
+    transform: translate(-50%, 0) scale(1);
+}
+
+.wish-animation__prize-image,
+.wish-animation__prize-icon {
+    display: grid;
+    width: 128px;
+    height: 144px;
+    place-items: center;
+    border-radius: .75rem;
+    background: rgba(255, 255, 255, .12);
+    color: var(--wish-flare);
+    font-size: 3rem;
+    object-fit: contain;
+}
+
+.wish-animation__prize-image[hidden],
+.wish-animation__prize-icon[hidden] {
+    display: none;
+}
+
+.wish-animation__prize-content {
+    display: grid;
+    gap: .45rem;
+    min-width: 0;
+    color: #fff;
+    text-shadow: 0 2px 10px rgba(0, 0, 0, .35);
+}
+
+.wish-animation__prize-stars {
+    color: var(--wish-flare);
+    font-size: .9rem;
+    font-weight: 800;
+    letter-spacing: .08em;
+}
+
+.wish-animation__prize-content strong {
+    font-size: clamp(1.05rem, 3vw, 1.5rem);
+    overflow-wrap: anywhere;
+}
+
+.wish-animation__prize-content > span:last-child {
+    color: #e2e8f0;
+    font-size: .9rem;
+    overflow-wrap: anywhere;
+}
+
 .wish-animation__skip {
     position: absolute;
     z-index: 2;
@@ -429,6 +499,19 @@
 
     .wish-animation__message {
         width: 90%;
+    }
+
+    .wish-animation__prize {
+        top: 31%;
+        grid-template-columns: 84px minmax(0, 1fr);
+        gap: .7rem;
+        padding: .7rem;
+    }
+
+    .wish-animation__prize-image,
+    .wish-animation__prize-icon {
+        width: 84px;
+        height: 110px;
     }
 }
 

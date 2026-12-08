@@ -202,6 +202,17 @@
             <span class="wish-animation__meteor"></span>
             <span class="wish-animation__burst"></span>
             <p class="wish-animation__rank" id="wishAnimationRank" aria-live="polite"></p>
+            <div class="wish-animation__prize" id="wishAnimationPrize" aria-hidden="true">
+                <img class="wish-animation__prize-image" id="wishAnimationPrizeImage" alt="" hidden>
+                <span class="wish-animation__prize-icon" id="wishAnimationPrizeIcon" aria-hidden="true">
+                    <i class="bi bi-stars"></i>
+                </span>
+                <div class="wish-animation__prize-content">
+                    <span class="wish-animation__prize-stars" id="wishAnimationPrizeStars"></span>
+                    <strong id="wishAnimationPrizeTitle"></strong>
+                    <span id="wishAnimationPrizeCaption"></span>
+                </div>
+            </div>
             <p class="wish-animation__message">Mong ước đang được gửi đi...</p>
         </div>
         <button type="button" class="btn btn-light wish-animation__skip" id="wishSkipAnimation">Bỏ qua</button>
