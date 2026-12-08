@@ -1,4 +1,5 @@
 <?php
+// Route cửa hàng công khai: trang chủ, tìm kiếm, sản phẩm và nội dung.
 
 use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\HomeController;
@@ -42,6 +43,10 @@ Route::post('/tim-kiem-bang-anh', [\App\Http\Controllers\ImageSearchController::
 Route::post('/san-pham/{id}/yeu-thich', [\App\Http\Controllers\WishlistController::class, 'toggle'])
     ->whereNumber('id')
     ->name('products.favorite');
+Route::put('/san-pham/{id}/thong-bao-yeu-thich', [\App\Http\Controllers\WishlistController::class, 'updateSettings'])
+    ->middleware('auth')
+    ->whereNumber('id')
+    ->name('products.favorite.settings');
 Route::post('/san-pham/{id}/danh-gia', [\App\Http\Controllers\ProductReviewController::class, 'store'])
     ->whereNumber('id')
     ->name('products.reviews.store');

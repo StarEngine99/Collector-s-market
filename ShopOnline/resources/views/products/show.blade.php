@@ -1,4 +1,5 @@
 @extends('layouts.app')
+{{-- Giao diện chi tiết cho sản phẩm. --}}
 
 @section('title', $product->TenSanPham . ' - Chợ Figure & Thẻ Bài')
 
@@ -216,6 +217,32 @@
                             <span>{{ !empty($isFavorited) ? 'Đã yêu thích' : 'Yêu thích' }}</span>
                         </button>
                     </form>
+
+                    @auth
+                        @if (!empty($isFavorited))
+                            <form method="POST" action="{{ route('products.favorite.settings', $product->MaSanPham) }}" class="card border-0 bg-light-subtle mt-3 mb-4">
+                                @csrf
+                                @method('PUT')
+                                <div class="card-body p-3">
+                                    <div class="fw-semibold mb-2">Thông báo khi quan tâm</div>
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="checkbox" id="notifyRestock" name="ThongBaoHetHang" value="1"
+                                               {{ (int) ($wishlist->ThongBaoHetHang ?? 1) === 1 ? 'checked' : '' }}>
+                                        <label class="form-check-label small" for="notifyRestock">Sản phẩm trở lại có hàng</label>
+                                    </div>
+                                    <div class="form-check mb-2">
+                                        <input class="form-check-input" type="checkbox" id="notifyPrice" name="ThongBaoGiamGia" value="1"
+                                               {{ (int) ($wishlist->ThongBaoGiamGia ?? 1) === 1 ? 'checked' : '' }}>
+                                        <label class="form-check-label small" for="notifyPrice">Giá giảm hoặc đạt mức mong muốn</label>
+                                    </div>
+                                    <label for="desiredPrice" class="form-label small mb-1">Giá mong muốn (đ, không bắt buộc)</label>
+                                    <input id="desiredPrice" type="number" name="GiaMongMuon" min="0" step="1000"
+                                           value="{{ $wishlist->GiaMongMuon ?? '' }}" class="form-control form-control-sm">
+                                    <button type="submit" class="btn btn-outline-primary btn-sm mt-2">Lưu thông báo</button>
+                                </div>
+                            </form>
+                        @endif
+                    @endauth
 
                     <div class="border-top pt-3 mt-auto">
                         <h2 class="h6 fw-bold mb-2">Mô tả sản phẩm</h2>

@@ -573,3 +573,31 @@ SELECT r.MaVaiTro, p.MaQuyen
 FROM roles r
 JOIN permissions p ON p.TenQuyen = 'loyalty.manage'
 WHERE r.TenVaiTro = 'administrator';
+
+CREATE TABLE wishlists (
+    MaYeuThich BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    MaNguoiDung BIGINT UNSIGNED NOT NULL,
+    MaSanPham BIGINT UNSIGNED NOT NULL,
+    ThongBaoHetHang BOOLEAN NOT NULL DEFAULT TRUE,
+    ThongBaoGiamGia BOOLEAN NOT NULL DEFAULT TRUE,
+    GiaMongMuon DECIMAL(12,2) NULL,
+    NgayTao TIMESTAMP NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (MaYeuThich),
+    UNIQUE KEY wishlists_user_product_unique (MaNguoiDung, MaSanPham),
+    CONSTRAINT wishlists_user_fk FOREIGN KEY (MaNguoiDung) REFERENCES users (MaNguoiDung) ON DELETE CASCADE,
+    CONSTRAINT wishlists_product_fk FOREIGN KEY (MaSanPham) REFERENCES products (MaSanPham) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+CREATE TABLE wishlist_alerts (
+    MaThongBao BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    MaNguoiDung BIGINT UNSIGNED NOT NULL,
+    MaSanPham BIGINT UNSIGNED NOT NULL,
+    LoaiThongBao VARCHAR(30) NOT NULL,
+    NoiDung VARCHAR(255) NOT NULL,
+    DaDocLuc TIMESTAMP NULL,
+    NgayTao TIMESTAMP NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (MaThongBao),
+    KEY wishlist_alerts_user_read_index (MaNguoiDung, DaDocLuc),
+    CONSTRAINT wishlist_alerts_user_fk FOREIGN KEY (MaNguoiDung) REFERENCES users (MaNguoiDung) ON DELETE CASCADE,
+    CONSTRAINT wishlist_alerts_product_fk FOREIGN KEY (MaSanPham) REFERENCES products (MaSanPham) ON DELETE CASCADE
+) ENGINE=InnoDB;

@@ -1,4 +1,5 @@
 <?php
+// Xử lý nghiệp vụ liên quan đến product Detail.
 
 namespace App\Services;
 
@@ -126,11 +127,13 @@ class ProductDetailService
         $reviewsCount = $enrichedProduct->SoDanhGia;
 
         $isFavorited = false;
+        $wishlist = null;
         if ($userId) {
-            $isFavorited = DB::table('wishlists')
+            $wishlist = DB::table('wishlists')
                 ->where('MaNguoiDung', $userId)
                 ->where('MaSanPham', $product->MaSanPham)
-                ->exists();
+                ->first();
+            $isFavorited = $wishlist !== null;
         }
 
         $soldCount = $enrichedProduct->DaBan;
@@ -143,6 +146,7 @@ class ProductDetailService
             'avgRating' => $avgRating,
             'reviewsCount' => $reviewsCount,
             'isFavorited' => $isFavorited,
+            'wishlist' => $wishlist,
             'soldCount' => $soldCount,
         ];
     }

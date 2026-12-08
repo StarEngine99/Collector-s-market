@@ -363,6 +363,7 @@
         <div class="card-header bg-white pt-3 pb-0">
             <ul class="nav nav-tabs card-header-tabs" role="tablist">
                 <li class="nav-item"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#tabFavorites" type="button">Yêu thích</button></li>
+                <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tabWishlistAlerts" type="button">Thông báo yêu thích</button></li>
                 <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tabPurchased" type="button">Đã mua</button></li>
                 <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tabCoupons" type="button">Phiếu giảm</button></li>
                 <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tabReviews" type="button">Đã đánh giá</button></li>
@@ -380,9 +381,49 @@
                                     <div class="border rounded p-2 h-100">
                                         <img src="{{ $product->HinhAnh ? asset($product->HinhAnh) : asset('images/no-image.png') }}" class="w-100 rounded mb-2" style="height:120px;object-fit:contain;background-color:#fff;" alt="{{ $product->TenSanPham }}">
                                         <div class="fw-semibold small">{{ $product->TenSanPham }}</div>
+                                        @if ((int) $product->SoLuongTon <= 0)
+                                            <div class="badge bg-secondary mt-2">Tạm hết hàng</div>
+                                        @else
+                                            <div class="badge bg-success mt-2">Còn {{ (int) $product->SoLuongTon }} sản phẩm</div>
+                                        @endif
+                                        @if ((int) $product->ThongBaoHetHang === 1 || (int) $product->ThongBaoGiamGia === 1)
+                                            <div class="small text-primary mt-2">
+                                                <i class="bi bi-bell-fill me-1"></i>Đã bật thông báo
+                                            </div>
+                                        @endif
                                     </div>
                                 </a>
                             </div>
+                        @endforeach
+                    </div>
+                @endif
+            </div>
+            <div class="tab-pane fade" id="tabWishlistAlerts">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h3 class="h6 fw-bold mb-0">Thông báo từ bộ sưu tập yêu thích</h3>
+                    @if ($wishlistAlerts->isNotEmpty())
+                        <form action="{{ route('account.wishlist.alerts.read') }}" method="POST">
+                            @csrf
+                            @method('PATCH')
+                            <button type="submit" class="btn btn-sm btn-outline-primary">Đánh dấu đã đọc</button>
+                        </form>
+                    @endif
+                </div>
+                @if ($wishlistAlerts->isEmpty())
+                    <div class="text-muted text-center py-3">Chưa có thông báo sản phẩm yêu thích.</div>
+                @else
+                    <div class="list-group">
+                        @foreach ($wishlistAlerts as $alert)
+                            <a href="{{ route('products.show', $alert->DuongDan) }}"
+                               class="list-group-item list-group-item-action d-flex justify-content-between align-items-start gap-3">
+                                <div>
+                                    <div class="fw-semibold">{{ $alert->NoiDung }}</div>
+                                    <div class="small text-muted">{{ $alert->TenSanPham }} · {{ $alert->NgayTao }}</div>
+                                </div>
+                                @if ($alert->DaDocLuc === null)
+                                    <span class="badge bg-primary">Mới</span>
+                                @endif
+                            </a>
                         @endforeach
                     </div>
                 @endif

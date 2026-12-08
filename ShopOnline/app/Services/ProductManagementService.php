@@ -1,4 +1,5 @@
 <?php
+// Xử lý nghiệp vụ quản trị sản phẩm, ảnh và tồn kho.
 
 namespace App\Services;
 
@@ -11,6 +12,9 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use RuntimeException;
 
+/**
+ * Nghiệp vụ quản trị sản phẩm: tìm kiếm, tạo/sửa, ảnh, tồn kho và ẩn/xóa sản phẩm.
+ */
 class ProductManagementService
 {
     public function paginateProducts(
@@ -20,6 +24,7 @@ class ProductManagementService
         ?string $stock = null,
         int $perPage = 15
     ): LengthAwarePaginator {
+        // Truy vấn sản phẩm quản trị kèm ảnh đại diện; các điều kiện lọc chỉ được thêm khi có giá trị.
         $query = DB::table('products')
             ->join('categories', 'categories.MaDanhMuc', '=', 'products.MaDanhMuc')
             ->select([
@@ -117,6 +122,7 @@ class ProductManagementService
     {
         $sku = $this->normalizeSku((string) ($data['MaSKU'] ?? ''));
 
+        // Tạo sản phẩm, ghi tồn kho ban đầu và lưu ảnh trong một transaction thống nhất.
         return (int) DB::transaction(function () use ($data, $images, $managerId, $sku): int {
             $now = Carbon::now();
             $stock = (int) $data['SoLuongTon'];
@@ -156,6 +162,7 @@ class ProductManagementService
         $sku = $this->normalizeSku((string) ($data['MaSKU'] ?? ''));
 
         $updated = DB::transaction(function () use ($id, $data, $images, $managerId, &$pathsToDelete, $sku): bool {
+            // Khóa sản phẩm khi cập nhật để tránh hai thao tác quản trị ghi đè nhau.
             $product = DB::table('products')
                 ->where('MaSanPham', $id)
                 ->whereNull('NgayXoa')
@@ -169,6 +176,7 @@ class ProductManagementService
             $now = Carbon::now();
             $status = (string) $data['TrangThai'];
             $newStock = (int) $data['SoLuongTon'];
+            // Chênh lệch tồn kho được ghi thành lịch sử riêng để dễ kiểm tra biến động.
             $stockDifference = $newStock - (int) $product->SoLuongTon;
 
             DB::table('products')
@@ -212,10 +220,20 @@ class ProductManagementService
                 );
             }
 
+            $this->createWishlistAlerts(
+                $id,
+                (int) $product->SoLuongTon,
+                (float) $product->Gia,
+                $newStock,
+                (float) $data['Gia'],
+                $now
+            );
+
             return true;
         });
 
         if ($updated) {
+            // Chỉ dọn file sau khi transaction CSDL thành công.
             foreach ($pathsToDelete as $path) {
                 $this->deletePublicImage((string) $path);
             }
@@ -224,11 +242,87 @@ class ProductManagementService
         return $updated;
     }
 
+    private function createWishlistAlerts(
+        int $productId,
+        int $oldStock,
+        float $oldPrice,
+        int $newStock,
+        float $newPrice,
+        \Illuminate\Support\Carbon $now
+    ): void {
+        $wishlists = DB::table('wishlists')
+            ->where('MaSanPham', $productId)
+            ->get();
+
+        $productName = DB::table('products')
+            ->where('MaSanPham', $productId)
+            ->value('TenSanPham');
+
+        foreach ($wishlists as $wishlist) {
+            $restock = $oldStock <= 0
+                && $newStock > 0
+                && (int) ($wishlist->ThongBaoHetHang ?? 1) === 1;
+
+            if ($restock) {
+                $this->insertWishlistAlert(
+                    (int) $wishlist->MaNguoiDung,
+                    $productId,
+                    'restock',
+                    'Sản phẩm "' . $productName . '" đã trở lại có hàng.',
+                    $now
+                );
+            }
+
+            $priceDropped = $newPrice < $oldPrice;
+            $targetReached = $wishlist->GiaMongMuon !== null
+                && $newPrice <= (float) $wishlist->GiaMongMuon;
+            $priceAlert = (int) ($wishlist->ThongBaoGiamGia ?? 1) === 1
+                && ($priceDropped || $targetReached);
+
+            if ($priceAlert) {
+                $this->insertWishlistAlert(
+                    (int) $wishlist->MaNguoiDung,
+                    $productId,
+                    'price_drop',
+                    'Sản phẩm "' . $productName . '" đang giảm còn ' . number_format($newPrice, 0, ',', '.') . ' đ.',
+                    $now
+                );
+            }
+        }
+    }
+
+    private function insertWishlistAlert(
+        int $userId,
+        int $productId,
+        string $type,
+        string $message,
+        \Illuminate\Support\Carbon $now
+    ): void {
+        $recent = DB::table('wishlist_alerts')
+            ->where('MaNguoiDung', $userId)
+            ->where('MaSanPham', $productId)
+            ->where('LoaiThongBao', $type)
+            ->where('NgayTao', '>=', $now->copy()->subDay())
+            ->exists();
+
+        if ($recent) {
+            return;
+        }
+
+        DB::table('wishlist_alerts')->insert([
+            'MaNguoiDung' => $userId,
+            'MaSanPham' => $productId,
+            'LoaiThongBao' => $type,
+            'NoiDung' => mb_substr($message, 0, 255),
+            'NgayTao' => $now,
+        ]);
+    }
+
     public function softDelete(int $id): bool
     {
         $now = Carbon::now();
 
-        // Kiểm tra nếu chưa từng có trong đơn hàng nào thì xóa sạch hoàn toàn
+        // Sản phẩm đã xuất hiện trong đơn phải được giữ lại để bảo toàn lịch sử mua hàng.
         $hasOrders = DB::table('order_items')->where('MaSanPham', $id)->exists();
         if (!$hasOrders) {
             $images = DB::table('product_images')->where('MaSanPham', $id)->pluck('DuongDanHinhAnh')->all();
@@ -261,6 +355,7 @@ class ProductManagementService
 
     private function uniqueSlug(string $name, string $sku): string
     {
+        // Tạo slug từ tên; dùng SKU làm dự phòng và thêm hậu tố nếu bị trùng.
         $base = Str::slug($name);
         if ($base === '') {
             $base = Str::slug($sku) ?: 'san-pham';
@@ -283,9 +378,11 @@ class ProductManagementService
      */
     private function storeImages(int $productId, array $images, string $productName): void
     {
+        // Giữ thứ tự ảnh mới sau ảnh hiện có để ảnh đầu tiên luôn là ảnh đại diện.
         $nextOrder = (int) (DB::table('product_images')->where('MaSanPham', $productId)->max('ThuTuSapXep') ?? -1) + 1;
 
         foreach ($images as $image) {
+            // Đọc nội dung và xác nhận MIME trước khi lưu dữ liệu ảnh vào CSDL.
             $contents = $image->get();
             $mimeType = $image->getMimeType();
             if (!is_string($contents) || $contents === '' || !in_array($mimeType, ['image/jpeg', 'image/png', 'image/webp'], true)) {

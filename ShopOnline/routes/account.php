@@ -1,8 +1,10 @@
 <?php
+// Khai báo các đường dẫn tài khoản, địa chỉ và lịch sử đơn hàng của khách hàng.
 
 use App\Http\Controllers\AccountController;
 use App\Http\Controllers\AccountAddressController;
 use App\Http\Controllers\UserAvatarController;
+use App\Http\Controllers\WishlistController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -38,5 +40,7 @@ Route::middleware('auth')
         Route::post('/don-hang/{orderNumber}/huy', [AccountController::class, 'cancelOrder'])
             ->where('orderNumber', '[A-Za-z0-9-]+')
             ->name('orders.cancel');
+        Route::patch('/thong-bao-yeu-thich/doc', [WishlistController::class, 'markAlertsRead'])
+            ->name('wishlist.alerts.read');
     });
 

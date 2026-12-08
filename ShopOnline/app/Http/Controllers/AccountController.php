@@ -52,12 +52,32 @@ class AccountController extends Controller
                 'products.TenSanPham',
                 'products.DuongDan',
                 'products.Gia',
+                'products.SoLuongTon',
+                'wishlists.ThongBaoHetHang',
+                'wishlists.ThongBaoGiamGia',
+                'wishlists.GiaMongMuon',
                 DB::raw('(SELECT DuongDanHinhAnh FROM product_images WHERE product_images.MaSanPham = products.MaSanPham ORDER BY ThuTuSapXep ASC, MaHinhAnh ASC LIMIT 1) as HinhAnh'),
             ])
             ->where('wishlists.MaNguoiDung', $userId)
             ->whereNull('products.NgayXoa')
             ->limit(12)
             ->get();
+
+        $wishlistAlerts = DB::table('wishlist_alerts as wa')
+            ->join('products as p', 'p.MaSanPham', '=', 'wa.MaSanPham')
+            ->where('wa.MaNguoiDung', $userId)
+            ->orderByDesc('wa.MaThongBao')
+            ->limit(20)
+            ->get([
+                'wa.MaThongBao',
+                'wa.LoaiThongBao',
+                'wa.NoiDung',
+                'wa.DaDocLuc',
+                'wa.NgayTao',
+                'p.MaSanPham',
+                'p.TenSanPham',
+                'p.DuongDan',
+            ]);
 
         $purchasedProducts = DB::table('order_items')
             ->join('orders', 'orders.MaDonHang', '=', 'order_items.MaDonHang')
@@ -124,6 +144,7 @@ class AccountController extends Controller
             'purchasedProducts' => $purchasedProducts,
             'ownedCoupons' => $ownedCoupons,
             'reviewedProducts' => $reviewedProducts,
+            'wishlistAlerts' => $wishlistAlerts,
         ]);
     }
 
