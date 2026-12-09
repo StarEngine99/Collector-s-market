@@ -1,4 +1,5 @@
 <footer class="bg-dark text-light pt-5 pb-3 mt-auto">
+{{-- Giao diện thành phần cho thành phần giao diện dùng chung. --}}
     <div class="container">
         <div class="row g-4">
             <div class="col-12 col-md-4">
@@ -34,6 +35,14 @@
             <div class="col-6 col-md-4">
                 <h6 class="fw-semibold text-white mb-3">Thông tin &amp; Chính sách</h6>
                 <ul class="list-unstyled small d-flex flex-column gap-2">
+                    <li>
+                        <a href="{{ Route::has('events.index') ? route('events.index') : '#' }}"
+                           class="text-white-50 text-decoration-none footer-link">Sự kiện &amp; Khuyến mãi</a>
+                    </li>
+                    <li>
+                        <a href="{{ Route::has('notifications.index') ? route('notifications.index') : '#' }}"
+                           class="text-white-50 text-decoration-none footer-link">Trung tâm thông báo</a>
+                    </li>
                     <li>
                         <a href="{{ Route::has('pages.about') ? route('pages.about') : '#' }}"
                            class="text-white-50 text-decoration-none footer-link">Giới thiệu</a>

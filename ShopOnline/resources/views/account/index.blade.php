@@ -367,7 +367,14 @@
         <div class="card-header bg-white pt-3 pb-0">
             <ul class="nav nav-tabs card-header-tabs" role="tablist">
                 <li class="nav-item"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#tabFavorites" type="button">Yêu thích</button></li>
-                <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tabWishlistAlerts" type="button">Thông báo yêu thích</button></li>
+                <li class="nav-item">
+                    <button class="nav-link" data-bs-toggle="tab" data-bs-target="#tabWishlistAlerts" type="button">
+                        Thông báo
+                        @if (($notificationUnreadCount ?? 0) > 0)
+                            <span class="badge text-bg-danger ms-1">{{ $notificationUnreadCount }}</span>
+                        @endif
+                    </button>
+                </li>
                 <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tabPurchased" type="button">Đã mua</button></li>
                 <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tabCoupons" type="button">Phiếu giảm</button></li>
                 <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tabWishClaims" type="button">Phiếu nhận thưởng</button></li>
@@ -404,32 +411,60 @@
                 @endif
             </div>
             <div class="tab-pane fade" id="tabWishlistAlerts">
-                <div class="d-flex justify-content-between align-items-center mb-3">
-                    <h3 class="h6 fw-bold mb-0">Thông báo từ bộ sưu tập yêu thích</h3>
-                    @if ($wishlistAlerts->isNotEmpty())
-                        <form action="{{ route('account.wishlist.alerts.read') }}" method="POST">
-                            @csrf
-                            @method('PATCH')
-                            <button type="submit" class="btn btn-sm btn-outline-primary">Đánh dấu đã đọc</button>
-                        </form>
-                    @endif
+                @php
+                    $accountNotifications = $notifications ?? collect();
+                @endphp
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                    <h3 class="h6 fw-bold mb-0">Thông báo của bạn</h3>
+                    <div class="d-flex gap-2">
+                        @if (Route::has('notifications.index'))
+                            <a href="{{ route('notifications.index') }}" class="btn btn-sm btn-outline-secondary">Xem tất cả</a>
+                        @endif
+                        @if ($accountNotifications->isNotEmpty() || $wishlistAlerts->isNotEmpty())
+                            <form action="{{ Route::has('notifications.read-all') ? route('notifications.read-all') : route('account.wishlist.alerts.read') }}" method="POST">
+                                @csrf
+                                @method('PATCH')
+                                <button type="submit" class="btn btn-sm btn-outline-primary">Đánh dấu đã đọc</button>
+                            </form>
+                        @endif
+                    </div>
                 </div>
-                @if ($wishlistAlerts->isEmpty())
-                    <div class="text-muted text-center py-3">Chưa có thông báo sản phẩm yêu thích.</div>
+                @if ($accountNotifications->isEmpty() && $wishlistAlerts->isEmpty())
+                    <div class="text-muted text-center py-3">Chưa có thông báo nào.</div>
                 @else
                     <div class="list-group">
-                        @foreach ($wishlistAlerts as $alert)
-                            <a href="{{ route('products.show', $alert->DuongDan) }}"
+                        @foreach ($accountNotifications as $notice)
+                            <a href="{{ Route::has('notifications.open') ? route('notifications.open', $notice->MaThongBao) : ($notice->DuongDanDich ?? '#') }}"
                                class="list-group-item list-group-item-action d-flex justify-content-between align-items-start gap-3">
                                 <div>
-                                    <div class="fw-semibold">{{ $alert->NoiDung }}</div>
-                                    <div class="small text-muted">{{ $alert->TenSanPham }} · {{ $alert->NgayTao }}</div>
+                                    <div class="d-flex align-items-center gap-2 mb-1">
+                                        <span class="badge {{ $notice->BadgeClass }}">{{ $notice->NhanLoai }}</span>
+                                        <span class="fw-semibold">{{ $notice->TieuDe }}</span>
+                                    </div>
+                                    <div class="small">{{ $notice->NoiDung }}</div>
+                                    <div class="small text-muted mt-1">
+                                        {{ $notice->NgayTao ? \Illuminate\Support\Carbon::parse($notice->NgayTao)->format('d/m/Y H:i') : '' }}
+                                    </div>
                                 </div>
-                                @if ($alert->DaDocLuc === null)
+                                @if (! $notice->DaDoc)
                                     <span class="badge bg-primary">Mới</span>
                                 @endif
                             </a>
                         @endforeach
+                        @if ($accountNotifications->isEmpty())
+                            @foreach ($wishlistAlerts as $alert)
+                                <a href="{{ route('products.show', $alert->DuongDan) }}"
+                                   class="list-group-item list-group-item-action d-flex justify-content-between align-items-start gap-3">
+                                    <div>
+                                        <div class="fw-semibold">{{ $alert->NoiDung }}</div>
+                                        <div class="small text-muted">{{ $alert->TenSanPham }} · {{ $alert->NgayTao }}</div>
+                                    </div>
+                                    @if ($alert->DaDocLuc === null)
+                                        <span class="badge bg-primary">Mới</span>
+                                    @endif
+                                </a>
+                            @endforeach
+                        @endif
                     </div>
                 @endif
             </div>

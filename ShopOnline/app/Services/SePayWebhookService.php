@@ -1,4 +1,5 @@
 <?php
+// Đối chiếu thông báo SePay và cập nhật thanh toán đơn hàng.
 
 namespace App\Services;
 
@@ -10,6 +11,16 @@ use Illuminate\Support\Facades\Log;
 
 class SePayWebhookService
 {
+    public function __construct(
+        private readonly ?NotificationService $notificationService = null
+    ) {
+    }
+
+    private function notifications(): NotificationService
+    {
+        return $this->notificationService ?? app(NotificationService::class);
+    }
+
     /**
      * @param  array<string, mixed>  $payload
      */
@@ -85,6 +96,17 @@ class SePayWebhookService
                     'ThanhToanLuc' => $now,
                     'NgayCapNhat' => $now,
                 ]);
+
+            if (($order->MaNguoiDung ?? null) !== null) {
+                $this->notifications()->notifyOrderStatus(
+                    (int) $order->MaNguoiDung,
+                    (int) $order->MaDonHang,
+                    (string) $order->SoDonHang,
+                    'Thanh toán đơn hàng ' . $order->SoDonHang,
+                    sprintf('Đã nhận thanh toán chuyển khoản cho đơn hàng %s.', $order->SoDonHang),
+                    $now
+                );
+            }
 
             return 'processed';
         });

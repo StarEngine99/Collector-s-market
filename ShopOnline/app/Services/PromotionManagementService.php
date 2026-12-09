@@ -1,4 +1,5 @@
 <?php
+// Xử lý nghiệp vụ liên quan đến promotion Management.
 
 namespace App\Services;
 
@@ -12,6 +13,16 @@ use Illuminate\Support\Facades\DB;
  */
 class PromotionManagementService
 {
+    public function __construct(
+        private readonly ?NotificationService $notificationService = null
+    ) {
+    }
+
+    private function notifications(): NotificationService
+    {
+        return $this->notificationService ?? app(NotificationService::class);
+    }
+
     /**
      * Lấy danh sách chương trình khuyến mãi có lọc, phân trang và đếm số sản phẩm áp dụng.
      */
@@ -112,8 +123,9 @@ class PromotionManagementService
         return DB::transaction(function () use ($data): int {
             $now = Carbon::now();
 
+            $name = trim((string) $data['TenKhuyenMai']);
             $promotionId = (int) DB::table('promotions')->insertGetId([
-                'TenKhuyenMai' => trim((string) $data['TenKhuyenMai']),
+                'TenKhuyenMai' => $name,
                 'MoTa' => !empty($data['MoTa']) ? trim((string) $data['MoTa']) : null,
                 'LoaiGiamGia' => $data['LoaiGiamGia'],
                 'GiaTriGiam' => (float) $data['GiaTriGiam'],
@@ -125,6 +137,10 @@ class PromotionManagementService
             ]);
 
             $this->syncPromotionProducts($promotionId, $data['san_pham_ids'] ?? []);
+
+            if ((string) $data['TrangThai'] === 'active') {
+                $this->notifyPromotionActive($promotionId, $name, $data, $now);
+            }
 
             return $promotionId;
         });
@@ -139,11 +155,13 @@ class PromotionManagementService
     {
         return DB::transaction(function () use ($id, $data): bool {
             $now = Carbon::now();
+            $existing = $this->findById($id);
+            $name = trim((string) $data['TenKhuyenMai']);
 
             $affected = DB::table('promotions')
                 ->where('MaKhuyenMai', $id)
                 ->update([
-                    'TenKhuyenMai' => trim((string) $data['TenKhuyenMai']),
+                    'TenKhuyenMai' => $name,
                     'MoTa' => !empty($data['MoTa']) ? trim((string) $data['MoTa']) : null,
                     'LoaiGiamGia' => $data['LoaiGiamGia'],
                     'GiaTriGiam' => (float) $data['GiaTriGiam'],
@@ -155,8 +173,31 @@ class PromotionManagementService
 
             $this->syncPromotionProducts($id, $data['san_pham_ids'] ?? []);
 
+            if ($existing !== null && $existing->TrangThai !== 'active' && (string) $data['TrangThai'] === 'active') {
+                $this->notifyPromotionActive($id, $name, $data, $now);
+            }
+
             return $affected >= 0;
         });
+    }
+
+    /**
+     * @param array<string, mixed> $data
+     */
+    private function notifyPromotionActive(int $promotionId, string $name, array $data, Carbon $now): void
+    {
+        $discount = $data['LoaiGiamGia'] === 'percent'
+            ? rtrim(rtrim(number_format((float) $data['GiaTriGiam'], 2, '.', ''), '0'), '.') . '%'
+            : number_format((float) $data['GiaTriGiam'], 0, ',', '.') . ' đ';
+
+        $this->notifications()->notifyEvent(
+            'Sự kiện khuyến mãi mới',
+            sprintf('Chương trình "%s" đang diễn ra (giảm %s)!', $name, $discount),
+            '/su-kien',
+            'promotion',
+            $promotionId,
+            $now
+        );
     }
 
     /**

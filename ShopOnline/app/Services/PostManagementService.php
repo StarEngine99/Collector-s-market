@@ -1,4 +1,5 @@
 <?php
+// Xử lý nghiệp vụ liên quan đến post Management.
 
 namespace App\Services;
 
@@ -11,6 +12,16 @@ use Illuminate\Support\Facades\DB;
  */
 class PostManagementService
 {
+    public function __construct(
+        private readonly ?NotificationService $notificationService = null
+    ) {
+    }
+
+    private function notifications(): NotificationService
+    {
+        return $this->notificationService ?? app(NotificationService::class);
+    }
+
     /**
      * Lấy danh sách bài viết có lọc và phân trang.
      */
@@ -60,7 +71,7 @@ class PostManagementService
         $now = Carbon::now();
         $publishedAt = $this->resolvePublishedAt($data['TrangThai'], $data['NgayDang'] ?? null, $now);
 
-        return (int) DB::table('posts')->insertGetId([
+        $postId = (int) DB::table('posts')->insertGetId([
             'MaTacGia' => $authorId,
             'TieuDe' => $data['TieuDe'],
             'DuongDan' => $data['DuongDan'],
@@ -70,6 +81,19 @@ class PostManagementService
             'NgayTao' => $now,
             'NgayCapNhat' => $now,
         ]);
+
+        if ((string) $data['TrangThai'] === 'published') {
+            $this->notifications()->notifyEvent(
+                'Sự kiện & Tin mới',
+                sprintf('Sự kiện mới: "%s".', trim((string) $data['TieuDe'])),
+                '/su-kien/' . $data['DuongDan'],
+                'post',
+                $postId,
+                $now
+            );
+        }
+
+        return $postId;
     }
 
     /**
@@ -80,6 +104,7 @@ class PostManagementService
     public function update(int $id, array $data): bool
     {
         $now = Carbon::now();
+        $existing = $this->findById($id);
         $publishedAt = $this->resolvePublishedAt($data['TrangThai'], $data['NgayDang'] ?? null, $now);
 
         $affected = DB::table('posts')
@@ -92,6 +117,17 @@ class PostManagementService
                 'NgayDang' => $publishedAt,
                 'NgayCapNhat' => $now,
             ]);
+
+        if ($existing !== null && $existing->TrangThai !== 'published' && (string) $data['TrangThai'] === 'published') {
+            $this->notifications()->notifyEvent(
+                'Sự kiện & Tin mới',
+                sprintf('Sự kiện mới: "%s".', trim((string) $data['TieuDe'])),
+                '/su-kien/' . $data['DuongDan'],
+                'post',
+                $id,
+                $now
+            );
+        }
 
         return $affected >= 0;
     }

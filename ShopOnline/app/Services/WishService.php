@@ -22,8 +22,15 @@ class WishService
         'completed_order_spins' => 1,
     ];
 
-    public function __construct(private readonly LoyaltyService $loyaltyService)
+    public function __construct(
+        private readonly LoyaltyService $loyaltyService,
+        private readonly ?NotificationService $notificationService = null
+    ) {
+    }
+
+    private function notifications(): NotificationService
     {
+        return $this->notificationService ?? app(NotificationService::class);
     }
 
     /**
@@ -299,6 +306,13 @@ class WishService
                         'NgayTao' => $now,
                         'NgayCapNhat' => $now,
                     ]);
+                    $this->notifications()->notifyWishClaim(
+                        $userId,
+                        $reward['claim_id'],
+                        'Trúng thưởng Đặc biệt Cầu Nguyện!',
+                        sprintf('Bạn vừa trúng "%s"! Hãy cập nhật địa chỉ nhận thưởng.', $reward['title']),
+                        $now
+                    );
                     $pityCount = 0;
                 } else {
                     $pityCount = min($nextPity, 65535);
@@ -363,6 +377,8 @@ class WishService
                 'NgayTao' => $now,
                 'NgayCapNhat' => $now,
             ]);
+
+            $this->notifications()->notifyGachaNewItem($productId, (string) $product->TenSanPham, true, $now);
         });
     }
 
@@ -379,6 +395,17 @@ class WishService
                 'TrangThai' => $status,
                 'NgayCapNhat' => $now,
             ]);
+
+            $becameAvailable = $status === 'active'
+                && ($stock === null || $stock > 0)
+                && ($item->TrangThai !== 'active' || ($item->SoLuongTon !== null && (int) $item->SoLuongTon === 0));
+
+            if ($becameAvailable) {
+                $productName = DB::table('products')->where('MaSanPham', $item->MaSanPham)->value('TenSanPham');
+                if ($productName !== null) {
+                    $this->notifications()->notifyGachaNewItem((int) $item->MaSanPham, (string) $productName, false, $now);
+                }
+            }
         });
     }
 
@@ -466,6 +493,26 @@ class WishService
                 'MaNguoiXuLy' => $adminId,
                 'NgayCapNhat' => $now,
             ]);
+
+            $productName = DB::table('wish_items as wi')
+                ->join('products as p', 'p.MaSanPham', '=', 'wi.MaSanPham')
+                ->where('wi.MaWishItem', $claim->MaWishItem)
+                ->value('p.TenSanPham');
+            $claimStatusLabel = match ($data['TrangThai']) {
+                'approved' => 'Đã duyệt',
+                'shipped' => 'Đang giao',
+                'delivered' => 'Đã giao',
+                'rejected' => 'Từ chối',
+                default => (string) $data['TrangThai'],
+            };
+
+            $this->notifications()->notifyWishClaim(
+                (int) $claim->MaNguoiDung,
+                $claimId,
+                'Cập nhật phiếu nhận thưởng',
+                sprintf('Phiếu nhận thưởng "%s" đã chuyển sang trạng thái: %s.', $productName ?? 'Cầu Nguyện', $claimStatusLabel),
+                $now
+            );
         });
     }
 
@@ -735,6 +782,8 @@ class WishService
             'MaPhieuGiamGia' => $couponId,
             'NgayLuu' => $now,
         ]);
+
+        $this->notifications()->notifyPersonalCoupon($userId, $couponId, $code, 'Cầu Nguyện', 10, $now);
 
         return [
             'rarity' => 'rare',

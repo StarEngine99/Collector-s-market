@@ -6,10 +6,21 @@ namespace App\Services;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use RuntimeException;
 
 class LoyaltyService
 {
+    public function __construct(
+        private readonly ?NotificationService $notificationService = null
+    ) {
+    }
+
+    private function notifications(): NotificationService
+    {
+        return $this->notificationService ?? app(NotificationService::class);
+    }
+
     public function checkoutInfo(int $userId): object
     {
         $user = DB::table('users as u')
@@ -132,6 +143,19 @@ class LoyaltyService
 
         if ($earned > 0) {
             $this->writePointLog((int) $user->MaNguoiDung, $orderId, 'earned', $earned, $balance, 'Tích điểm đơn hàng hoàn tất', $now);
+        }
+
+        if ($tierId !== (int) $user->MaHang && Schema::hasTable('tiers')) {
+            $newTier = DB::table('tiers')->where('MaHang', $tierId)->first(['TenHang', 'PhanTramGiam']);
+            if ($newTier !== null) {
+                $this->notifications()->notifyTierUpgrade(
+                    (int) $user->MaNguoiDung,
+                    $tierId,
+                    (string) $newTier->TenHang,
+                    (float) $newTier->PhanTramGiam,
+                    $now
+                );
+            }
         }
     }
 

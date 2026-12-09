@@ -2,7 +2,9 @@
 // Route cửa hàng công khai: trang chủ, tìm kiếm, sản phẩm và nội dung.
 
 use App\Http\Controllers\CategoryController;
+use App\Http\Controllers\EventController;
 use App\Http\Controllers\HomeController;
+use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\ProductImageController;
 use App\Http\Controllers\ProductReviewReactionController;
@@ -21,6 +23,21 @@ use Illuminate\Support\Facades\Route;
 */
 
 Route::get('/', [HomeController::class, 'index'])->name('home');
+Route::get('/thong-bao', [NotificationController::class, 'index'])->name('notifications.index');
+Route::get('/thong-bao/{id}', [NotificationController::class, 'open'])
+    ->whereNumber('id')
+    ->name('notifications.open');
+Route::middleware('auth')->group(function (): void {
+    Route::patch('/thong-bao/{id}/doc', [NotificationController::class, 'markOneRead'])
+        ->whereNumber('id')
+        ->name('notifications.read-one');
+    Route::patch('/thong-bao/doc-tat-ca', [NotificationController::class, 'markAllRead'])
+        ->name('notifications.read-all');
+});
+Route::get('/su-kien', [EventController::class, 'index'])->name('events.index');
+Route::get('/su-kien/{slug}', [EventController::class, 'show'])
+    ->where('slug', '[a-z0-9-]+')
+    ->name('events.show');
 Route::get('/hang-thanh-vien', [TierController::class, 'index'])->name('loyalty.tiers');
 Route::get('/wish/ti-le', [WishController::class, 'terms'])->name('wish.terms');
 Route::middleware(['auth', 'throttle:10,1'])

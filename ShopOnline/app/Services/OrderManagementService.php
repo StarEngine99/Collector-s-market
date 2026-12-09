@@ -17,8 +17,14 @@ class OrderManagementService
 {
     public function __construct(
         private readonly LoyaltyService $loyaltyService,
-        private readonly WishService $wishService
+        private readonly WishService $wishService,
+        private readonly ?NotificationService $notificationService = null
     ) {
+    }
+
+    private function notifications(): NotificationService
+    {
+        return $this->notificationService ?? app(NotificationService::class);
     }
 
     /**
@@ -265,6 +271,21 @@ class OrderManagementService
                     $ipAddress
                 );
 
+                if (($order->MaNguoiDung ?? null) !== null) {
+                    $this->notifications()->notifyOrderStatus(
+                        (int) $order->MaNguoiDung,
+                        $orderId,
+                        (string) $order->SoDonHang,
+                        'Cập nhật đơn hàng ' . $order->SoDonHang,
+                        sprintf(
+                            'Đơn hàng %s đã chuyển sang trạng thái: %s.',
+                            $order->SoDonHang,
+                            OrderStatus::label($newStatus)
+                        ),
+                        $now
+                    );
+                }
+
                 return [
                     'status' => 'ok',
                     'message' => sprintf(
@@ -371,6 +392,17 @@ class OrderManagementService
                 $ipAddress
             );
 
+            if ($newPaymentStatus === 'paid' && ($payment === null || $payment->TrangThai !== 'paid') && ($order->MaNguoiDung ?? null) !== null) {
+                $this->notifications()->notifyOrderStatus(
+                    (int) $order->MaNguoiDung,
+                    $orderId,
+                    (string) $order->SoDonHang,
+                    'Thanh toán đơn hàng ' . $order->SoDonHang,
+                    sprintf('Đơn hàng %s đã được xác nhận thanh toán.', $order->SoDonHang),
+                    $now
+                );
+            }
+
             return [
                 'status' => 'ok',
                 'message' => sprintf(
@@ -426,6 +458,15 @@ class OrderManagementService
                         'TrangThai' => OrderStatus::CANCELLED,
                         'NgayCapNhat' => $now,
                     ]);
+
+                $this->notifications()->notifyOrderStatus(
+                    $userId,
+                    (int) $order->MaDonHang,
+                    (string) $order->SoDonHang,
+                    'Đơn hàng ' . $order->SoDonHang . ' đã hủy',
+                    sprintf('Bạn đã hủy đơn hàng %s thành công.', $order->SoDonHang),
+                    $now
+                );
 
                 return [
                     'status' => 'ok',

@@ -17,6 +17,16 @@ use RuntimeException;
  */
 class ProductManagementService
 {
+    public function __construct(
+        private readonly ?NotificationService $notificationService = null
+    ) {
+    }
+
+    private function notifications(): NotificationService
+    {
+        return $this->notificationService ?? app(NotificationService::class);
+    }
+
     public function paginateProducts(
         string $keyword = '',
         ?int $categoryId = null,
@@ -127,11 +137,13 @@ class ProductManagementService
             $now = Carbon::now();
             $stock = (int) $data['SoLuongTon'];
             $status = (string) $data['TrangThai'];
+            $name = trim((string) $data['TenSanPham']);
+            $slug = $this->uniqueSlug($name, (string) $data['MaSKU']);
             $id = (int) DB::table('products')->insertGetId([
                 'MaDanhMuc' => (int) $data['MaDanhMuc'],
                 'MaSKU' => $sku,
-                'TenSanPham' => trim((string) $data['TenSanPham']),
-                'DuongDan' => $this->uniqueSlug((string) $data['TenSanPham'], (string) $data['MaSKU']),
+                'TenSanPham' => $name,
+                'DuongDan' => $slug,
                 'MoTa' => $data['MoTa'] ?? null,
                 'Gia' => $data['Gia'],
                 'SoLuongTon' => $stock,
@@ -146,7 +158,11 @@ class ProductManagementService
                 $this->recordStockMovement($id, $managerId, $stock, 'Ghi nhận tồn kho ban đầu', 'product_creation');
             }
 
-            $this->storeImages($id, $images, (string) $data['TenSanPham']);
+            $this->storeImages($id, $images, $name);
+
+            if ($status === 'active') {
+                $this->notifications()->notifyNewProduct($id, $name, $slug, (float) $data['Gia'], $now);
+            }
 
             return $id;
         });
@@ -229,6 +245,16 @@ class ProductManagementService
                 $now
             );
 
+            if ($product->TrangThai !== 'active' && $status === 'active' && $product->NgayDang === null) {
+                $this->notifications()->notifyNewProduct(
+                    $id,
+                    trim((string) $data['TenSanPham']),
+                    (string) $product->DuongDan,
+                    (float) $data['Gia'],
+                    $now
+                );
+            }
+
             return true;
         });
 
@@ -254,9 +280,11 @@ class ProductManagementService
             ->where('MaSanPham', $productId)
             ->get();
 
-        $productName = DB::table('products')
+        $productInfo = DB::table('products')
             ->where('MaSanPham', $productId)
-            ->value('TenSanPham');
+            ->first(['TenSanPham', 'DuongDan']);
+        $productName = $productInfo?->TenSanPham;
+        $productSlug = $productInfo?->DuongDan;
 
         foreach ($wishlists as $wishlist) {
             $restock = $oldStock <= 0
@@ -269,6 +297,7 @@ class ProductManagementService
                     $productId,
                     'restock',
                     'Sản phẩm "' . $productName . '" đã trở lại có hàng.',
+                    $productSlug,
                     $now
                 );
             }
@@ -285,6 +314,7 @@ class ProductManagementService
                     $productId,
                     'price_drop',
                     'Sản phẩm "' . $productName . '" đang giảm còn ' . number_format($newPrice, 0, ',', '.') . ' đ.',
+                    $productSlug,
                     $now
                 );
             }
@@ -296,6 +326,7 @@ class ProductManagementService
         int $productId,
         string $type,
         string $message,
+        ?string $productSlug,
         \Illuminate\Support\Carbon $now
     ): void {
         $recent = DB::table('wishlist_alerts')
@@ -316,6 +347,15 @@ class ProductManagementService
             'NoiDung' => mb_substr($message, 0, 255),
             'NgayTao' => $now,
         ]);
+
+        $this->notifications()->notifyWishlistAlert(
+            $userId,
+            $productId,
+            $type,
+            $message,
+            $productSlug,
+            $now
+        );
     }
 
     public function softDelete(int $id): bool

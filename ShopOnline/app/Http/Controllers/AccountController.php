@@ -8,6 +8,7 @@ use App\Http\Requests\Account\UpdateProfileRequest;
 use App\Services\AccountAddressService;
 use App\Services\AccountService;
 use App\Services\LoyaltyService;
+use App\Services\NotificationService;
 use App\Services\OrderManagementService;
 use App\Services\WishService;
 use App\Support\BankTransfer;
@@ -28,8 +29,14 @@ class AccountController extends Controller
         private readonly AccountService $accountService,
         private readonly OrderManagementService $orderManagementService,
         private readonly LoyaltyService $loyaltyService,
-        private readonly WishService $wishService
+        private readonly WishService $wishService,
+        private readonly ?NotificationService $notificationService = null
     ) {}
+
+    private function notifications(): NotificationService
+    {
+        return $this->notificationService ?? app(NotificationService::class);
+    }
 
     /**
      * Trang tổng quan tài khoản cá nhân (thông tin hồ sơ, đổi mật khẩu & đơn hàng gần nhất).
@@ -147,6 +154,8 @@ class AccountController extends Controller
             'ownedCoupons' => $ownedCoupons,
             'reviewedProducts' => $reviewedProducts,
             'wishlistAlerts' => $wishlistAlerts,
+            'notifications' => $this->notifications()->latestForUser($userId, null, 30),
+            'notificationUnreadCount' => $this->notifications()->unreadCount($userId),
             'wishClaims' => $this->wishService->claimsForUser($userId),
         ]);
     }

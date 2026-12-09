@@ -23,8 +23,14 @@ class CheckoutService
         private readonly CartService $cartService,
         private readonly ProductPresentationService $productPresentation,
         private readonly CouponManagementService $couponService,
-        private readonly LoyaltyService $loyaltyService
+        private readonly LoyaltyService $loyaltyService,
+        private readonly ?NotificationService $notificationService = null
     ) {
+    }
+
+    private function notifications(): NotificationService
+    {
+        return $this->notificationService ?? app(NotificationService::class);
     }
 
     /**
@@ -307,6 +313,15 @@ class CheckoutService
                 ]);
 
                 DB::table('cart_items')->where('MaGioHang', $cart->MaGioHang)->delete();
+
+                $this->notifications()->notifyOrderStatus(
+                    $userId,
+                    $orderId,
+                    $orderNumber,
+                    'Đặt hàng thành công',
+                    sprintf('Đơn hàng %s đã được tiếp nhận (%s).', $orderNumber, OrderStatus::label(OrderStatus::PREPARING)),
+                    $now
+                );
 
                 // Chỉ xóa giỏ sau khi đơn, chi tiết, tồn kho và thanh toán đã được ghi thành công.
                 return DB::table('orders')->where('MaDonHang', $orderId)->first();

@@ -3,6 +3,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\NotificationService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -16,10 +17,7 @@ class WishlistController extends Controller
         $user = $request->user();
         abort_if($user === null, 403);
 
-        DB::table('wishlist_alerts')
-            ->where('MaNguoiDung', (int) $user->getKey())
-            ->whereNull('DaDocLuc')
-            ->update(['DaDocLuc' => Carbon::now()]);
+        app(NotificationService::class)->markAllRead((int) $user->getKey());
 
         return back()->with('success', 'Đã đánh dấu tất cả thông báo sản phẩm là đã đọc.');
     }

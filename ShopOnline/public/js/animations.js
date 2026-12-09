@@ -1,4 +1,5 @@
 /**
+// Xử lý tương tác phía trình duyệt cho animations.
  * =======================================================================
  * ShopOnline - Master Interactive Animation Engine
  * =======================================================================
@@ -7,6 +8,7 @@
 document.addEventListener('DOMContentLoaded', () => {
     initThemeToggle();
     initHeaderImageSearch();
+    initNotificationCenter();
 
     // 1. Chuyển ảnh qua lại trên thẻ sản phẩm trang chính (< > & dots)
     initCardImageSlider();
@@ -402,5 +404,41 @@ function initProductImageZoom() {
     parent.addEventListener('mouseleave', () => {
         mainImg.style.transformOrigin = 'center center';
         mainImg.style.transform = 'scale(1)';
+    });
+}
+
+/**
+ * =======================================================================
+ * 8. Lọc nhanh thông báo theo nhóm trong chuông thông báo
+ * =======================================================================
+ */
+function initNotificationCenter() {
+    const menu = document.getElementById('notificationDropdownMenu');
+    if (!menu) return;
+
+    const filterButtons = menu.querySelectorAll('[data-notification-filter]');
+    const items = menu.querySelectorAll('.notification-item[data-notification-category]');
+    const emptyNotice = document.getElementById('notificationFilterEmpty');
+
+    filterButtons.forEach(button => {
+        button.addEventListener('click', (event) => {
+            event.preventDefault();
+            event.stopPropagation();
+
+            const selected = button.getAttribute('data-notification-filter') || 'all';
+            filterButtons.forEach(btn => btn.classList.toggle('active', btn === button));
+
+            let visibleCount = 0;
+            items.forEach(item => {
+                const category = item.getAttribute('data-notification-category');
+                const matched = selected === 'all' || category === selected;
+                item.classList.toggle('d-none', !matched);
+                if (matched) visibleCount += 1;
+            });
+
+            if (emptyNotice) {
+                emptyNotice.classList.toggle('d-none', items.length === 0 || visibleCount > 0);
+            }
+        });
     });
 }

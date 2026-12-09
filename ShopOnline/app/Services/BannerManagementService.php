@@ -1,4 +1,5 @@
 <?php
+// Xử lý nghiệp vụ liên quan đến banner Management.
 
 namespace App\Services;
 
@@ -14,6 +15,16 @@ use Illuminate\Support\Str;
  */
 class BannerManagementService
 {
+    public function __construct(
+        private readonly ?NotificationService $notificationService = null
+    ) {
+    }
+
+    private function notifications(): NotificationService
+    {
+        return $this->notificationService ?? app(NotificationService::class);
+    }
+
     public function paginateBanners(int $perPage = 15): LengthAwarePaginator
     {
         return DB::table('banners')
@@ -48,7 +59,7 @@ class BannerManagementService
         $now = Carbon::now();
         $storedPath = $this->storeBannerImage($image);
 
-        return (int) DB::table('banners')->insertGetId([
+        $bannerId = (int) DB::table('banners')->insertGetId([
             'MaNguoiQuanLy' => $managerId,
             'TieuDe' => $data['TieuDe'],
             'DuongDanHinhAnh' => $storedPath,
@@ -60,6 +71,19 @@ class BannerManagementService
             'NgayTao' => $now,
             'NgayCapNhat' => $now,
         ]);
+
+        if ((string) $data['TrangThai'] === 'active') {
+            $this->notifications()->notifyEvent(
+                'Sự kiện nổi bật',
+                sprintf('Sự kiện mới trên trang chủ: "%s".', trim((string) $data['TieuDe'])),
+                $this->resolveTargetUrl($data['DuongDanDich'] ?? null),
+                'banner',
+                $bannerId,
+                $now
+            );
+        }
+
+        return $bannerId;
     }
 
     /**
@@ -81,6 +105,7 @@ class BannerManagementService
             $imagePath = $newPath;
         }
 
+        $now = Carbon::now();
         DB::table('banners')
             ->where('MaBanner', $id)
             ->update([
@@ -91,10 +116,31 @@ class BannerManagementService
                 'BatDauLuc' => !empty($data['BatDauLuc']) ? Carbon::parse((string) $data['BatDauLuc'])->format('Y-m-d H:i:s') : null,
                 'KetThucLuc' => !empty($data['KetThucLuc']) ? Carbon::parse((string) $data['KetThucLuc'])->format('Y-m-d H:i:s') : null,
                 'TrangThai' => $data['TrangThai'],
-                'NgayCapNhat' => Carbon::now(),
+                'NgayCapNhat' => $now,
             ]);
 
+        if ($existing->TrangThai !== 'active' && (string) $data['TrangThai'] === 'active') {
+            $this->notifications()->notifyEvent(
+                'Sự kiện nổi bật',
+                sprintf('Sự kiện mới trên trang chủ: "%s".', trim((string) $data['TieuDe'])),
+                $this->resolveTargetUrl($data['DuongDanDich'] ?? null),
+                'banner',
+                $id,
+                $now
+            );
+        }
+
         return true;
+    }
+
+    private function resolveTargetUrl(?string $target): string
+    {
+        $trimmed = trim((string) $target);
+        if ($trimmed !== '' && (str_starts_with($trimmed, '/') || str_starts_with($trimmed, 'http'))) {
+            return $trimmed;
+        }
+
+        return '/';
     }
 
     public function updateOrder(int $id, int $order): bool

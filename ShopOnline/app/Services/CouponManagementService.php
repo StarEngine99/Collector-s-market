@@ -13,6 +13,16 @@ use Illuminate\Support\Facades\Schema;
  */
 class CouponManagementService
 {
+    public function __construct(
+        private readonly ?NotificationService $notificationService = null
+    ) {
+    }
+
+    private function notifications(): NotificationService
+    {
+        return $this->notificationService ?? app(NotificationService::class);
+    }
+
     /**
      * Lấy danh sách mã giảm giá có tìm kiếm, lọc và phân trang.
      */
@@ -73,10 +83,12 @@ class CouponManagementService
     public function create(array $data): int
     {
         $now = Carbon::now();
+        $code = mb_strtoupper(trim((string) $data['MaUuDai']));
+        $couponType = (string) ($data['LoaiPhieu'] ?? 'san_pham');
 
-        return (int) DB::table('coupons')->insertGetId([
-            'MaUuDai' => mb_strtoupper(trim((string) $data['MaUuDai'])),
-            'LoaiPhieu' => $data['LoaiPhieu'] ?? 'san_pham',
+        $couponId = (int) DB::table('coupons')->insertGetId([
+            'MaUuDai' => $code,
+            'LoaiPhieu' => $couponType,
             'LoaiGiamGia' => $data['LoaiGiamGia'],
             'GiaTriGiam' => (float) $data['GiaTriGiam'],
             'DonHangToiThieu' => (float) ($data['DonHangToiThieu'] ?? 0),
@@ -89,6 +101,19 @@ class CouponManagementService
             'NgayTao' => $now,
             'NgayCapNhat' => $now,
         ]);
+
+        if ((string) $data['TrangThai'] === 'active') {
+            $this->notifications()->notifyPublicCoupon(
+                $couponId,
+                $code,
+                (string) $data['LoaiGiamGia'],
+                (float) $data['GiaTriGiam'],
+                $couponType,
+                $now
+            );
+        }
+
+        return $couponId;
     }
 
     /**
@@ -99,12 +124,15 @@ class CouponManagementService
     public function update(int $id, array $data): bool
     {
         $now = Carbon::now();
+        $existing = $this->findById($id);
+        $code = mb_strtoupper(trim((string) $data['MaUuDai']));
+        $couponType = (string) ($data['LoaiPhieu'] ?? 'san_pham');
 
         $affected = DB::table('coupons')
             ->where('MaPhieuGiamGia', $id)
             ->update([
-                'MaUuDai' => mb_strtoupper(trim((string) $data['MaUuDai'])),
-                'LoaiPhieu' => $data['LoaiPhieu'] ?? 'san_pham',
+                'MaUuDai' => $code,
+                'LoaiPhieu' => $couponType,
                 'LoaiGiamGia' => $data['LoaiGiamGia'],
                 'GiaTriGiam' => (float) $data['GiaTriGiam'],
                 'DonHangToiThieu' => (float) ($data['DonHangToiThieu'] ?? 0),
@@ -115,6 +143,17 @@ class CouponManagementService
                 'TrangThai' => $data['TrangThai'],
                 'NgayCapNhat' => $now,
             ]);
+
+        if ($existing !== null && $existing->TrangThai !== 'active' && (string) $data['TrangThai'] === 'active') {
+            $this->notifications()->notifyPublicCoupon(
+                $id,
+                $code,
+                (string) $data['LoaiGiamGia'],
+                (float) $data['GiaTriGiam'],
+                $couponType,
+                $now
+            );
+        }
 
         return $affected >= 0;
     }

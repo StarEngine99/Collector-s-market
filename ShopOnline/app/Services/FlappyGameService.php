@@ -13,6 +13,16 @@ class FlappyGameService
     private const MAX_GATES = 120;
     private const MIN_GATE_INTERVAL_MILLISECONDS = 900;
 
+    public function __construct(
+        private readonly ?NotificationService $notificationService = null
+    ) {
+    }
+
+    private function notifications(): NotificationService
+    {
+        return $this->notificationService ?? app(NotificationService::class);
+    }
+
     /**
      * Trả về trạng thái lượt chơi hiện có và phiếu thưởng của tài khoản.
      *
@@ -160,8 +170,9 @@ class FlappyGameService
                 return $this->formatAttempt($attempt, $userId);
             }
 
+            $couponCode = $this->uniqueCouponCode();
             $couponId = (int) DB::table('coupons')->insertGetId([
-                'MaUuDai' => $this->uniqueCouponCode(),
+                'MaUuDai' => $couponCode,
                 'LoaiPhieu' => 'san_pham',
                 'LoaiGiamGia' => 'percent',
                 'GiaTriGiam' => $discountPercent,
@@ -190,6 +201,8 @@ class FlappyGameService
                 'created_at' => $now,
                 'updated_at' => $now,
             ]);
+
+            $this->notifications()->notifyPersonalCoupon($userId, $couponId, $couponCode, 'Flappy Bird', $discountPercent, $now);
 
             $attempt->TrangThai = 'finished';
             $attempt->KetThucLuc = $now;
